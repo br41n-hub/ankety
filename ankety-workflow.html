@@ -513,9 +513,9 @@ function initTy() {
 }
 
 function regionPhone(reg) { for (const r of rows) { if (r.r === reg) { const p = phoneParts(r.p); if (p.length) return p[0]; } } return null; }
-const TZS = [["калининград",-1],["астр",1],["самарск",1],["саратов",1],["ульяновск",1],["удмурт",1],["свердловск",2],["челябинск",2],["курганск",2],["тюменск",2],["пермск",2],["башкор",2],["оренбург",2],["ханты",2],["ямало",2],["омск",3],["кемеровск",4],["новосибирск",4],["томск",4],["алтай",4],["тыв",4],["хакас",4],["красноярск",4],["бурят",5],["иркутск",5],["забайкаль",6],["якут",6],["амурск",6],["хабаровск",7],["приморск",7],["еврейск",7],["сахалин",7],["магадан",8],["камчат",9],["чукот",9]];
+const TZS = [["калининград",-1],["астр",1],["самарск",1],["саратов",1],["ульяновск",1],["удмурт",1],["свердловск",2],["челябинск",2],["курганск",2],["тюменск",2],["пермск",2],["башкор",2],["оренбург",2],["ханты",2],["ямало",2],["омск",3],["кемеровск",4],["новосибирск",4],["томск",4],["алтай",4],["тыв",4],["хакас",4],["красноярск",4],["бурят",5],["иркутск",5],["забайкаль",6],["якут",6],["амурск",6],["хабаровск",7],["приморск",7],["еврейск",7],["сахалин",8],["магадан",8],["камчат",9],["чукот",9]];
 function regOff(name) { const s = String(name || "").toLowerCase(); for (const z of TZS) if (s.indexOf(z[0]) >= 0) return z[1]; return 0; }
-function regTime(off) { const d = new Date(); const t = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + (3 + off) * 3600000); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); }
+function regTime(off) { const d = new Date(); const t = new Date(d.getTime() + (3 + off) * 3600000); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); }
 function tickTz() { document.querySelectorAll(".rgtime").forEach(sp => sp.textContent = " · " + regTime(+sp.dataset.off || 0)); }
 setInterval(tickTz, 30000);
 function regnoteHTML(reg) { return '<textarea class="regnote" data-reg="' + esc(reg) + '" rows="1" aria-label="Заметка по региону" placeholder="Куда подавать заявку в этом регионе — заметка…">' + esc(REGNOTE[reg] || "") + '</textarea>'; }
