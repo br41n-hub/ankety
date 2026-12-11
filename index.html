@@ -49,7 +49,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
 .wrap{max-width:780px;margin:0 auto;padding:0 14px}
 
-header{position:sticky;top:0;z-index:20;background:var(--surf);border-bottom:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:20;background:var(--surf);border-bottom:1px solid var(--line);padding:8px 0}
 .hrow{display:flex;align-items:baseline;gap:10px}
 h1{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em}
 .sub{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -67,6 +67,7 @@ h1{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em}
 .fbar{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
 .fbar::-webkit-scrollbar{display:none}
 @media (hover:hover) and (pointer:fine){.fbar{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}.fbar::-webkit-scrollbar{display:block;height:8px}.fbar::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}.fbar::-webkit-scrollbar-track{background:transparent}}
+.fwrap{background:var(--bg)}
 .sel{flex:0 0 auto;max-width:230px;padding:8px 12px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink)}
 .chip{flex:0 0 auto;padding:8px 13px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .chip:hover{border-color:var(--acc)}
@@ -178,8 +179,7 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
     </div>
     <input id="search" type="search" inputmode="search" aria-label="Поиск" placeholder="Имя, регион, телефон, комментарий…">
   </div>
-</header>
-<div class="wrap">
+<div class="fwrap"><div class="wrap">
   <div class="fbar">
     <select class="sel" id="fregion" aria-label="Регион"><option value="">Все регионы</option></select>
     <button class="chip" data-age="0">до 1 года</button>
@@ -199,7 +199,8 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
       <option value="age">По возрасту</option>
     </select>
   </div>
-</div>
+</div></div>
+</header>
 <main>
   <div class="wrap">
     <div class="count"><span id="cnt" aria-live="polite"></span><button class="linkbtn" id="fclear" hidden>сбросить фильтры</button></div>
