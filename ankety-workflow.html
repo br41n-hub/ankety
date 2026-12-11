@@ -144,6 +144,7 @@ html.lb-open{overflow:hidden}
 .ph.plain{background:transparent;color:var(--muted);border-color:var(--line2);cursor:default}
 .chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding:2px 2px 2px}
 .chiprow::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.chiprow{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}.chiprow::-webkit-scrollbar{display:block;height:7px}.chiprow::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}.chiprow::-webkit-scrollbar-track{background:transparent}}
 .schip{flex:0 0 auto;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;touch-action:manipulation;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
 .schip:hover{border-color:var(--acc);color:var(--acc)}
 .st-call{--sc:var(--acc);--scb:var(--acc-soft)}
@@ -193,6 +194,18 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
 .hdrmin .hrow,.hdrmin .stats{display:none}
 .hdrmin #search{margin-top:0;padding:8px 12px;font-size:14px}
 .hdrmin .fbar{padding:6px 0 2px}
+.ddwrap{flex:0 0 auto;position:static}
+.ddmenu summary{list-style:none;cursor:pointer;user-select:none;display:inline-flex}
+.ddmenu summary::-webkit-details-marker{display:none}
+.popdd{position:fixed;left:0;top:0;width:min(320px,calc(100vw - 28px));max-height:min(62vh,470px);overflow:auto;background:var(--surf);border:1px solid var(--line2);border-radius:12px;box-shadow:0 8px 28px rgba(15,22,28,.18);padding:5px;z-index:60}
+.dditem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.dditem:hover{background:var(--acc-soft)}
+.dditem input{width:16px;height:16px;accent-color:var(--acc);flex:0 0 auto}
+.dditem .rnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dditem .cn{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.ddreset{width:100%;margin-top:3px;background:none;border:1px solid var(--line2);border-radius:8px;padding:9px;font-family:inherit;font-size:13.5px;color:var(--acc);cursor:pointer}
+.ddreset:hover{border-color:var(--acc)}
+.rgtime{color:var(--muted);font-weight:400;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hdrmin .chip,.hdrmin .sel{padding-top:6px;padding-bottom:6px;font-size:13.5px}
 </style>
 </head>
@@ -227,7 +240,7 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
   </div>
 <div class="fwrap"><div class="wrap">
   <div class="fbar">
-    <select class="sel" id="fregion" aria-label="Регион"><option value="">Все регионы</option></select>
+    <div class="ddwrap"><details class="ddmenu" id="fregdd"><summary class="chip" id="fregbtn">Все регионы</summary><div class="popdd" id="fregpop"><div id="reglist" role="group" aria-label="Регионы"></div><button type="button" class="ddreset" id="regreset">Сбросить выбор</button></div></details></div>
     <button class="chip" data-f="active">Активные</button>
     <button class="chip" data-f="call">Позвонить</button>
     <button class="chip" data-f="app">Подать заявку</button>
@@ -339,7 +352,7 @@ try { ui = JSON.parse(localStorage.getItem("ankety_ui_v1") || "{}") || {}; } cat
 if (typeof ui !== "object" || !ui) ui = {};
 function saveUi() { save("ankety_ui_v1", ui); }
 
-const F = { q: "", st: "active", reg: "", nw: false, ty: new Set() };
+const F = { q: "", sts: new Set(), regs: new Set(), nw: false, ty: new Set() };
 
 function deriveSts(r) {
   const c = (effC(r) || "").toLowerCase();
@@ -400,8 +413,8 @@ function copyFor(r) {
 function pushHash() {
   const p = new URLSearchParams();
   if (F.q) p.set("q", F.q);
-  if (F.st !== "active") p.set("st", F.st);
-  if (F.reg) p.set("reg", F.reg);
+  if (F.sts.size) p.set("st", [...F.sts].join(","));
+  if (F.regs.size) p.set("reg", [...F.regs].join(","));
   if (F.nw) p.set("nw", "1");
   if (F.ty.size) p.set("ty", [...F.ty].join(","));
   const s = p.toString();
@@ -412,18 +425,20 @@ function pullHash() {
   if (!h) return;
   const p = new URLSearchParams(h);
   if (p.has("q")) F.q = p.get("q");
-  if (p.has("st") && ST[p.get("st")]) F.st = p.get("st");
-  if (p.has("reg")) F.reg = p.get("reg");
+  if (p.has("st")) F.sts = new Set(p.get("st").split(",").filter(x => x === "all" || ST[x]));
+  if (p.has("reg")) F.regs = new Set(p.get("reg").split(",").filter(Boolean));
   if (p.has("nw")) F.nw = true;
   if (p.has("ty")) F.ty = new Set(p.get("ty").split(",").map(tyNorm).filter(Boolean));
 }
 
 function matched(r) {
   const sts = statusOf(r);
-  if (F.st === "active") { if (!isActive(r)) return false; }
-  else if (F.st !== "all" && !sts.includes(F.st)) return false;
+  if (!F.sts.has("all")) {
+    if (F.sts.size) { if (!sts.some(s => F.sts.has(s))) return false; }
+    else if (!isActive(r)) return false;
+  }
   if (F.nw && !isNew(r)) return false;
-  if (F.reg && r.r !== F.reg) return false;
+  if (F.regs.size && !F.regs.has(r.r || "Без региона")) return false;
   if (F.ty.size && !tyParts(r).some(p => F.ty.has(p))) return false;
   const q = F.q.trim().toLowerCase().replace(/ё/g, "е");
   if (q) {
@@ -442,18 +457,35 @@ function sortRows(idxs) {
   return idxs;
 }
 
-const fregion = $("#fregion");
+function syncRegBtn() { $("#fregbtn").textContent = F.regs.size ? "Регионы · " + F.regs.size : "Все регионы"; }
 function initRegions() {
-  const prev = F.reg;
   const counts = {};
   for (const r of rows) { const k = r.r || "Без региона"; counts[k] = (counts[k] || 0) + 1; }
   const rk = s => (s || "").toLowerCase().replace("ё", "е");
   const list = ((D.regions && D.regions.length) ? D.regions : Object.keys(counts)).filter(Boolean).sort((a, b) => rk(a).localeCompare(rk(b), "ru"));
-  fregion.innerHTML = '<option value="">Все регионы</option>';
-  for (const rg of list) { const o = document.createElement("option"); o.value = rg; o.textContent = rg + (counts[rg] ? " · " + counts[rg] : ""); fregion.appendChild(o); }
-  if (prev && [...fregion.options].some(o => o.value === prev)) fregion.value = prev;
-  else { F.reg = fregion.value; }
+  const box = $("#reglist");
+  box.innerHTML = "";
+  for (const rg of list) {
+    const l = document.createElement("label");
+    l.className = "dditem";
+    l.innerHTML = '<input type="checkbox"' + (F.regs.has(rg) ? " checked" : "") + '><span class="rnm">' + esc(rg) + '</span><span class="cn">' + (counts[rg] || 0) + "</span>";
+    l.querySelector("input").onchange = e => { e.target.checked ? F.regs.add(rg) : F.regs.delete(rg); syncRegBtn(); render(); };
+    box.appendChild(l);
+  }
+  syncRegBtn();
 }
+const fregdd = $("#fregdd"), fregpop = $("#fregpop");
+function placeFreg() {
+  if (!fregdd.open) return;
+  const r = $("#fregbtn").getBoundingClientRect();
+  fregpop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - fregpop.offsetWidth - 8)) + "px";
+  fregpop.style.top = r.bottom + 6 + "px";
+}
+$("#fregbtn").addEventListener("click", () => setTimeout(placeFreg, 0));
+$("#regreset").onclick = () => { F.regs.clear(); initRegions(); render(); };
+document.addEventListener("click", e => { if (fregdd.open && !fregdd.contains(e.target)) fregdd.removeAttribute("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fregdd.open) fregdd.removeAttribute("open"); });
+window.addEventListener("scroll", () => { if (fregdd.open) fregdd.removeAttribute("open"); }, { passive: true });
 
 const tyNorm = s => (s || "").trim().toLowerCase().replace(/ё/g, "е");
 function tyParts(r) { return String(r.t || "").split(",").map(tyNorm).filter(Boolean); }
@@ -481,6 +513,11 @@ function initTy() {
 }
 
 function regionPhone(reg) { for (const r of rows) { if (r.r === reg) { const p = phoneParts(r.p); if (p.length) return p[0]; } } return null; }
+const TZS = [["калининград",-1],["астр",1],["самарск",1],["саратов",1],["ульяновск",1],["удмурт",1],["свердловск",2],["челябинск",2],["курганск",2],["тюменск",2],["пермск",2],["башкор",2],["оренбург",2],["ханты",2],["ямало",2],["омск",3],["кемеровск",4],["новосибирск",4],["томск",4],["алтай",4],["тыв",4],["хакас",4],["красноярск",4],["бурят",5],["иркутск",5],["забайкаль",6],["якут",6],["амурск",6],["хабаровск",7],["приморск",7],["еврейск",7],["сахалин",7],["магадан",8],["камчат",9],["чукот",9]];
+function regOff(name) { const s = String(name || "").toLowerCase(); for (const z of TZS) if (s.indexOf(z[0]) >= 0) return z[1]; return 0; }
+function regTime(off) { const d = new Date(); const t = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + (3 + off) * 3600000); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); }
+function tickTz() { document.querySelectorAll(".rgtime").forEach(sp => sp.textContent = " · " + regTime(+sp.dataset.off || 0)); }
+setInterval(tickTz, 30000);
 function regnoteHTML(reg) { return '<textarea class="regnote" data-reg="' + esc(reg) + '" rows="1" aria-label="Заметка по региону" placeholder="Куда подавать заявку в этом регионе — заметка…">' + esc(REGNOTE[reg] || "") + '</textarea>'; }
 
 const SVG_PHONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.9 2.2z"/></svg>';
@@ -579,7 +616,7 @@ function render() {
     if (open) { openShown++; shown += arr.length; }
     const rp = regionPhone(reg);
     html += '<section class="grp"><div class="grow">'
-      + '<button type="button" class="gtoggle" data-reg="' + esc(reg) + '" aria-expanded="' + open + '">' + SVG_CHEV + '<span class="gname">' + esc(reg) + '</span><span class="gcnt"><b>' + g.act + '</b> из ' + g.tot + '</span>' + (g.nn ? '<span class="gnew">+ новых ' + g.nn + '</span>' : '') + '</button>'
+      + '<button type="button" class="gtoggle" data-reg="' + esc(reg) + '" aria-expanded="' + open + '">' + SVG_CHEV + '<span class="gname">' + esc(reg) + '<span class="rgtime" data-off="' + regOff(reg) + '"> · ' + regTime(regOff(reg)) + '</span></span><span class="gcnt"><b>' + g.act + '</b> из ' + g.tot + '</span>' + (g.nn ? '<span class="gnew">+ новых ' + g.nn + '</span>' : '') + '</button>'
       + (rp ? '<a class="rgcall calllog" href="tel:' + esc(rp.tel) + '" aria-label="Позвонить в регион ' + esc(reg) + '" title="Позвонить в регион">' + SVG_PHONE + '</a>' : '')
       + '</div>';
     if (open) html += '<div class="gbody">' + regnoteHTML(reg) + arr.map(x => cardHTML(rows[x], x)).join("") + "</div>";
@@ -594,12 +631,13 @@ function render() {
   $("#emptyhint").textContent = (rows.length && F.nw && rows.filter(isNew).length === 0)
     ? "Фильтр «Только новые» показывает анкеты, добавленные сегодняшним обновлением таблицы. Сегодня новых не было — обнови данные через меню ⋯ или сними фильтр."
     : "";
-  const active = F.q.trim() || F.st !== "active" || F.reg || F.nw || F.ty.size;
+  const active = F.q.trim() || F.sts.size || F.regs.size || F.nw || F.ty.size;
   $("#fclear").hidden = !active || !rows.length;
   $("#fclear2").hidden = !rows.length;
   $("#empty").hidden = shown > 0;
   $("#fopen").textContent = (gcount > 0 && openShown === gcount) ? "Свернуть всё" : "Развернуть всё";
   updStats();
+  tickTz();
   window.scrollTo(0, y);
 }
 
@@ -809,10 +847,9 @@ async function pullData(manual) {
 }
 
 function clearFilters() {
-  F.q = ""; F.st = "active"; F.reg = ""; F.nw = false; F.ty.clear();
+  F.q = ""; F.sts.clear(); F.regs.clear(); F.nw = false; F.ty.clear();
   $("#search").value = "";
-  fregion.value = "";
-  render(); applyFUI();
+  initRegions(); render(); applyFUI();
 }
 $("#fclear").onclick = clearFilters;
 $("#fclear2").onclick = clearFilters;
@@ -824,7 +861,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open)
 ["fpull", "fexp", "fimp", "freset"].forEach(id => $("#" + id).addEventListener("click", () => menu.removeAttribute("open")));
 
 function applyFUI() {
-  document.querySelectorAll(".chip[data-f]").forEach(ch => ch.setAttribute("aria-pressed", ch.dataset.f === F.st));
+  document.querySelectorAll(".chip[data-f]").forEach(ch => {
+    const f = ch.dataset.f;
+    const on = f === "all" ? F.sts.has("all") : f === "active" ? !F.sts.size : F.sts.has(f);
+    ch.setAttribute("aria-pressed", on);
+  });
   document.querySelectorAll(".chip[data-ty]").forEach(ch => ch.setAttribute("aria-pressed", F.ty.has(ch.dataset.ty)));
   $("#fnew").setAttribute("aria-pressed", F.nw);
   $("#search").value = F.q;
@@ -844,7 +885,13 @@ document.addEventListener("click", e => {
   const gt = t.closest(".gtoggle");
   if (gt) { const reg = gt.dataset.reg; if (openSet.has(reg)) openSet.delete(reg); else openSet.add(reg); save(OKEY, [...openSet]); render(); return; }
   const fc = t.closest(".chip[data-f]");
-  if (fc) { F.st = fc.dataset.f; applyFUI(); render(); return; }
+  if (fc) {
+    const f = fc.dataset.f;
+    if (f === "active") F.sts.clear();
+    else if (f === "all") { if (F.sts.has("all")) F.sts.clear(); else { F.sts.clear(); F.sts.add("all"); } }
+    else { if (F.sts.has("all")) F.sts.delete("all"); F.sts.has(f) ? F.sts.delete(f) : F.sts.add(f); }
+    applyFUI(); render(); return;
+  }
   if (t.closest("#fnew")) { F.nw = !F.nw; applyFUI(); render(); return; }
   if (t.closest("#fopen")) {
     const anyClosed = rows.some(r => matched(r) && !openSet.has(r.r || "Без региона"));
@@ -880,7 +927,7 @@ document.addEventListener("click", e => {
   }
 });
 
-fregion.onchange = () => { F.reg = fregion.value; render(); };
+
 $("#search").oninput = e => { F.q = e.target.value; clearTimeout(e.target._t); e.target._t = setTimeout(() => { render(); }, 150); };
 $("#sortchip").onclick = e => {
   const i = SORTS.indexOf(sortMode);
@@ -965,6 +1012,7 @@ applyTheme();
 document.querySelectorAll(".note,.regnote").forEach(autoGrow);
 pullData();
 (function(){var f=document.querySelector(".fbar");if(f)f.addEventListener("wheel",function(e){if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&f.scrollWidth>f.clientWidth+1){f.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});})();
+(function(){document.addEventListener("wheel",function(e){var cr=e.target&&e.target.closest?e.target.closest(".chiprow"):null;if(cr&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&cr.scrollWidth>cr.clientWidth+1){cr.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});})();
 (function(){var collapsed=false,lastY=window.scrollY||0,de=document.documentElement,hd=function(){return document.querySelector("header").offsetHeight},sp=function(){de.style.setProperty("--hspace",hd()+"px")};sp();window.addEventListener("resize",function(){if(!collapsed)sp();},{passive:true});window.addEventListener("scroll",function(){var y=window.scrollY||0,d=y-lastY;lastY=y;if(!collapsed&&y>220&&d>=0){de.classList.add("hdrmin");collapsed=true;}else if(collapsed&&(y<70||d<-40)){de.classList.remove("hdrmin");collapsed=false;sp();}},{passive:true});})();
 </script>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Просмотр фото"><img id="lbimg" alt="Фото анкеты"><div class="lbsil" id="lbsil" hidden><svg class="sil" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.6 20.2c.9-3.7 3.9-5.7 7.4-5.7s6.5 2 7.4 5.7c.1.4-.2.8-.6.8H5.2c-.4 0-.7-.4-.6-.8z"/></svg></div><button type="button" class="lbx" id="lbx" aria-label="Закрыть">✕</button></div>

@@ -70,6 +70,18 @@ h1{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em}
 @media (hover:hover) and (pointer:fine){.fbar{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}.fbar::-webkit-scrollbar{display:block;height:8px}.fbar::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}.fbar::-webkit-scrollbar-track{background:transparent}}
 .fwrap{background:var(--bg)}
 .sel{flex:0 0 auto;max-width:230px;padding:8px 12px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink)}
+.ddwrap{flex:0 0 auto;position:static}
+.ddmenu summary{list-style:none;cursor:pointer;user-select:none;display:inline-flex}
+.ddmenu summary::-webkit-details-marker{display:none}
+.popdd{position:fixed;left:0;top:0;width:min(320px,calc(100vw - 28px));max-height:min(62vh,470px);overflow:auto;background:var(--surf);border:1px solid var(--line2);border-radius:12px;box-shadow:0 8px 28px rgba(15,22,28,.18);padding:5px;z-index:60}
+.dditem{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.dditem:hover{background:var(--acc-soft)}
+.dditem input{width:16px;height:16px;accent-color:var(--acc);flex:0 0 auto}
+.dditem .rnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dditem .cn{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
+.ddreset{width:100%;margin-top:3px;background:none;border:1px solid var(--line2);border-radius:8px;padding:9px;font-family:inherit;font-size:13.5px;color:var(--acc);cursor:pointer}
+.ddreset:hover{border-color:var(--acc)}
+.rgtime{color:var(--muted);font-weight:400;font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip{flex:0 0 auto;padding:8px 13px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .chip:hover{border-color:var(--acc)}
 .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -199,7 +211,7 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
   </div>
 <div class="fwrap"><div class="wrap">
   <div class="fbar">
-    <select class="sel" id="fregion" aria-label="Регион"><option value="">Все регионы</option></select>
+    <div class="ddwrap"><details class="ddmenu" id="fregdd"><summary class="chip" id="fregbtn">Все регионы</summary><div class="popdd" id="fregpop"><div id="reglist" role="group" aria-label="Регионы"></div><button type="button" class="ddreset" id="regreset">Сбросить выбор</button></div></details></div>
     <button class="chip" data-age="0">до 1 года</button>
     <button class="chip" data-age="1">1 год</button>
     <button class="chip" data-age="2">2 года</button>
@@ -266,23 +278,42 @@ function saveUi() { try { localStorage.setItem(UKEY, JSON.stringify(ui)); } catc
 const ages = new Set(Array.isArray(ui.ages) ? ui.ages : []);
 const grs = new Set(Array.isArray(ui.grs) ? ui.grs : []);
 const tys = new Set(Array.isArray(ui.tys) ? ui.tys : []);
+const regs = new Set(Array.isArray(ui.regs) ? ui.regs : (typeof ui.region === "string" && ui.region ? [ui.region] : []));
+if (!Array.isArray(ui.regs) && regs.size) { ui.regs = [...regs]; delete ui.region; saveUi(); }
 let onlyNew = !!ui.onlyNew;
 let onlyMine = !!ui.onlyMine;
 let editing = null;
 const openSet = new Set(Array.isArray(ui.open) ? ui.open : []);
 
-const fregion = $("#fregion");
+function syncRegBtn() { $("#fregbtn").textContent = regs.size ? "Регионы · " + regs.size : "Все регионы"; }
 function initRegions() {
-  const prev = fregion.value;
   const counts = {};
   for (const r of rows) { const k = r.r || "Без региона"; counts[k] = (counts[k] || 0) + 1; }
   const rk = s => (s || "").toLowerCase().replace("ё", "е");
   const list = ((D.regions && D.regions.length) ? D.regions : Object.keys(counts)).filter(Boolean).sort((a, b) => rk(a).localeCompare(rk(b), "ru"));
-  fregion.innerHTML = '<option value="">Все регионы</option>';
-  for (const rg of list) { const o = document.createElement("option"); o.value = rg; o.textContent = rg + (counts[rg] ? " · " + counts[rg] : ""); fregion.appendChild(o); }
-  const want = prev || (typeof ui.region === "string" ? ui.region : "");
-  if (want && [...fregion.options].some(o => o.value === want)) fregion.value = want;
+  const box = $("#reglist");
+  box.innerHTML = "";
+  for (const rg of list) {
+    const l = document.createElement("label");
+    l.className = "dditem";
+    l.innerHTML = '<input type="checkbox"' + (regs.has(rg) ? " checked" : "") + '><span class="rnm">' + esc(rg) + '</span><span class="cn">' + (counts[rg] || 0) + "</span>";
+    l.querySelector("input").onchange = e => { e.target.checked ? regs.add(rg) : regs.delete(rg); ui.regs = [...regs]; saveUi(); syncRegBtn(); render(); };
+    box.appendChild(l);
+  }
+  syncRegBtn();
 }
+const fregdd = $("#fregdd"), fregpop = $("#fregpop");
+function placeFreg() {
+  if (!fregdd.open) return;
+  const r = $("#fregbtn").getBoundingClientRect();
+  fregpop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - fregpop.offsetWidth - 8)) + "px";
+  fregpop.style.top = r.bottom + 6 + "px";
+}
+$("#fregbtn").addEventListener("click", () => setTimeout(placeFreg, 0));
+$("#regreset").onclick = () => { regs.clear(); ui.regs = []; saveUi(); initRegions(); render(); };
+document.addEventListener("click", e => { if (fregdd.open && !fregdd.contains(e.target)) fregdd.removeAttribute("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && fregdd.open) fregdd.removeAttribute("open"); });
+window.addEventListener("scroll", () => { if (fregdd.open) fregdd.removeAttribute("open"); }, { passive: true });
 
 const tyNorm = s => (s || "").trim().toLowerCase().replace(/ё/g, "е");
 function tyParts(r) { return String(r.t || "").split(",").map(tyNorm).filter(Boolean); }
@@ -310,6 +341,11 @@ function initTy() {
 }
 
 function setChip(el, on) { el.ariaPressed = on; }
+const TZS = [["калининград",-1],["астр",1],["самарск",1],["саратов",1],["ульяновск",1],["удмурт",1],["свердловск",2],["челябинск",2],["курганск",2],["тюменск",2],["пермск",2],["башкор",2],["оренбург",2],["ханты",2],["ямало",2],["омск",3],["кемеровск",4],["новосибирск",4],["томск",4],["алтай",4],["тыв",4],["хакас",4],["красноярск",4],["бурят",5],["иркутск",5],["забайкаль",6],["якут",6],["амурск",6],["хабаровск",7],["приморск",7],["еврейск",7],["сахалин",7],["магадан",8],["камчат",9],["чукот",9]];
+function regOff(name) { const s = String(name || "").toLowerCase(); for (const z of TZS) if (s.indexOf(z[0]) >= 0) return z[1]; return 0; }
+function regTime(off) { const d = new Date(); const t = new Date(d.getTime() + d.getTimezoneOffset() * 60000 + (3 + off) * 3600000); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); }
+function tickTz() { document.querySelectorAll(".rgtime").forEach(sp => sp.textContent = " · " + regTime(+sp.dataset.off || 0)); }
+setInterval(tickTz, 30000);
 function syncChipStates() {
   document.querySelectorAll(".chip[data-age]").forEach(ch => setChip(ch, ages.has(ch.dataset.age)));
   document.querySelectorAll(".chip[data-gr]").forEach(ch => setChip(ch, grs.has(ch.dataset.gr)));
@@ -323,7 +359,6 @@ $("#fmine").onclick = e => { onlyMine = !onlyMine; e.target.ariaPressed = onlyMi
 
 let deb = 0;
 $("#search").oninput = e => { ui.q = e.target.value; clearTimeout(deb); deb = setTimeout(() => { saveUi(); render(); }, 150); };
-fregion.onchange = () => { ui.region = fregion.value; saveUi(); render(); };
 $("#sort").onchange = e => { ui.sort = e.target.value; saveUi(); render(); };
 
 function match(r) {
@@ -332,7 +367,7 @@ function match(r) {
     const hay = [r.n, r.r, eff(r), r.s, r.sn, r.rs, r.p].filter(Boolean).join(" ").toLowerCase().replace(/ё/g, "е");
     if (!hay.includes(q)) return false;
   }
-  if (fregion.value && r.r !== fregion.value) return false;
+  if (regs.size && !regs.has(r.r || "Без региона")) return false;
   if (ages.size && !ages.has(String(r.a))) return false;
   if (grs.size && !grs.has(String(r.g))) return false;
   if (tys.size && !tyParts(r).some(p => tys.has(p))) return false;
@@ -531,9 +566,9 @@ function deleteRow(k) {
 function clearFilters() {
   ages.clear(); grs.clear(); tys.clear(); onlyNew = false; onlyMine = false;
   $("#search").value = ""; ui.q = "";
-  fregion.value = ""; ui.region = "";
+  regs.clear(); ui.regs = [];
   ui.ages = []; ui.grs = []; ui.tys = []; ui.onlyNew = false; ui.onlyMine = false; saveUi();
-  syncChipStates(); render();
+  syncChipStates(); initRegions(); render();
 }
 $("#fclear").onclick = clearFilters;
 $("#fclear2").onclick = clearFilters;
@@ -553,7 +588,7 @@ function render() {
     const arr = groups.get(k);
     const nn = arr.filter(isNew).length;
     return '<details class="rgroup" data-reg="' + esc(k) + '"' + (openSet.has(k) ? " open" : "") + ">"
-      + "<summary><span>" + esc(k) + '</span><span class="rg-meta">' + arr.length + (nn ? " · новых " + nn : "") + "</span></summary>"
+      + "<summary><span>" + esc(k) + '<span class="rgtime" data-off="' + regOff(k) + '"> · ' + regTime(regOff(k)) + "</span></span><span class=\"rg-meta\">" + arr.length + (nn ? " · новых " + nn : "") + "</span></summary>"
       + '<div class="cards">' + arr.map(card).join("") + "</div></details>";
   }).join("");
   document.querySelectorAll("#list details.rgroup").forEach(d => d.addEventListener("toggle", () => {
@@ -570,10 +605,11 @@ function render() {
   $("#emptyhint").textContent = (rows.length && onlyNew && nNew === 0)
     ? "Фильтр «Только новые» показывает анкеты, добавленные сегодняшним обновлением таблицы. Сегодня новых не было — обнови данные через меню ⋯ или сними фильтр."
     : "";
-  const active = $("#search").value.trim() || fregion.value || ages.size || grs.size || tys.size || onlyNew || onlyMine;
+  const active = $("#search").value.trim() || regs.size || ages.size || grs.size || tys.size || onlyNew || onlyMine;
   $("#fclear").hidden = !active || !rows.length;
   $("#fclear2").hidden = !rows.length;
   $("#empty").hidden = filtered.length > 0;
+  tickTz();
   if (editing) {
     const ta = document.querySelector(".cmtedit");
     if (ta) { ta.focus(); const L = ta.value.length; ta.setSelectionRange(L, L); }
