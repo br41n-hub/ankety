@@ -94,6 +94,17 @@ main{padding:var(--hspace,4px) 0 calc(28px + env(safe-area-inset-bottom))}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;transition:transform .2s}
 .thumb:hover img{transform:scale(1.04)}
 .thumb.noimg img{display:none}
+.thumb[data-lb]{cursor:zoom-in}
+.thumb.noimg[data-lb]{cursor:default}
+.lb{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(9,11,15,.88);opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;cursor:zoom-out}
+.lb.on{opacity:1;visibility:visible}
+.lb img{max-width:min(94vw,760px);max-height:86vh;border-radius:14px;box-shadow:0 16px 56px rgba(0,0,0,.55);background:#fff;object-fit:contain;transform:scale(.95);transition:transform .18s}
+.lb.on img{transform:scale(1)}
+.lb .lbsil{position:absolute;color:#8a93a5}
+.lb .lbsil .sil{width:120px;height:120px;opacity:.5}
+.lb .lbx{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.lb .lbx:hover{background:rgba(255,255,255,.24)}
+html.lb-open{overflow:hidden}
 .cbody{min-width:0;flex:1}
 @media (max-width:360px){.thumb{flex-basis:72px;width:72px}}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -367,7 +378,7 @@ function card(r) {
   if (r.t) badges += '<span class="b ty">' + esc(r.t) + "</span>";
   if (r.rs) badges += '<span class="b spec">спец. регион</span>';
   let c = '<article class="card' + (isNewRow ? " new" : "") + '" id="' + esc(r.s || "row" + rows.indexOf(r)) + '">';
-  c += '<div class="thumb">' + SIL + (r.s ? '<img loading="lazy" decoding="async" alt="" src="' + photoURL(r) + '">' : "") + "</div>";
+  c += '<div class="thumb"' + (r.s ? ' data-lb="' + esc(r.s) + '"' : "") + '>' + SIL + (r.s ? '<img loading="lazy" decoding="async" alt="" src="' + photoURL(r) + '">' : "") + "</div>";
   c += '<div class="cbody">';
   c += '<div class="top"><span class="nm">' + esc(r.n || "Без имени") + "</span>" + badges + "</div>";
   c += '<div class="meta">' + esc([r.r, r.o || null, r.d ? "в списке с " + r.d : null].filter(Boolean).join(" · ")) + "</div>";
@@ -628,6 +639,22 @@ applyTheme();
 pullData();
 (function(){var f=document.querySelector(".fbar");if(f)f.addEventListener("wheel",function(e){if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&f.scrollWidth>f.clientWidth+1){f.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});})();
 (function(){var collapsed=false,lastY=window.scrollY||0,de=document.documentElement,hd=function(){return document.querySelector("header").offsetHeight},sp=function(){de.style.setProperty("--hspace",hd()+"px")};sp();window.addEventListener("resize",function(){if(!collapsed)sp();},{passive:true});window.addEventListener("scroll",function(){var y=window.scrollY||0,d=y-lastY;lastY=y;if(!collapsed&&y>220&&d>=0){de.classList.add("hdrmin");collapsed=true;}else if(collapsed&&(y<70||d<-40)){de.classList.remove("hdrmin");collapsed=false;sp();}},{passive:true});})();
+</script>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Просмотр фото"><img id="lbimg" alt="Фото анкеты"><div class="lbsil" id="lbsil" hidden><svg class="sil" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.6 20.2c.9-3.7 3.9-5.7 7.4-5.7s6.5 2 7.4 5.7c.1.4-.2.8-.6.8H5.2c-.4 0-.7-.4-.6-.8z"/></svg></div><button type="button" class="lbx" id="lbx" aria-label="Закрыть">✕</button></div>
+<script>
+(function(){
+  var lb=document.getElementById("lb"),im=document.getElementById("lbimg"),sil=document.getElementById("lbsil"),slug="";
+  var PB="https://усыновите.рф";
+  function bigURL(s){return PB+"/_next/image?url="+encodeURIComponent("/uploads/photo/"+s+".jpg")+"&w=640&q=80";}
+  function rawURL(s){return PB+"/uploads/photo/"+s+".jpg";}
+  function openLB(s){if(!s)return;slug=s;sil.hidden=true;im.style.display="";delete im.dataset.raw;im.src=bigURL(s);lb.classList.add("on");document.documentElement.classList.add("lb-open");}
+  function closeLB(){lb.classList.remove("on");document.documentElement.classList.remove("lb-open");slug="";setTimeout(function(){im.removeAttribute("src");},200);}
+  im.addEventListener("error",function(){if(!lb.classList.contains("on")||!slug)return;if(!im.dataset.raw){im.dataset.raw="1";im.src=rawURL(slug);}else{im.style.display="none";sil.hidden=false;}});
+  lb.addEventListener("click",closeLB);
+  document.getElementById("lbx").addEventListener("click",function(e){e.stopPropagation();closeLB();});
+  document.addEventListener("keydown",function(e){if((e.key==="Escape"||e.key==="Esc")&&lb.classList.contains("on"))closeLB();});
+  document.addEventListener("click",function(e){var el=e.target;if(!el||!el.closest)return;var th=el.closest(".thumb");if(!th||!th.dataset.lb||th.classList.contains("noimg"))return;openLB(th.dataset.lb);});
+})();
 </script>
 </body>
 </html>
