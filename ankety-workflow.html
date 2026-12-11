@@ -123,15 +123,6 @@ main{padding:4px 0 calc(28px + env(safe-area-inset-bottom))}
 :root[data-theme=dark] .b.new{color:#171B1E}
 @media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .b.new{color:#171B1E} }
 .b.mod{background:var(--amber-bg);color:var(--amber)}
-.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;white-space:nowrap;margin-left:auto;flex:0 0 auto}
-.pl-none{background:var(--s-noneb);color:var(--muted)}
-.pl-call{background:var(--acc-soft);color:var(--acc)}
-.pl-nocall{background:var(--amber-bg);color:var(--amber)}
-.pl-called{background:var(--c1b);color:var(--c1)}
-.pl-gos{background:var(--pupb);color:var(--pup)}
-.pl-wait{background:var(--slateb);color:var(--slate)}
-.pl-deny{background:var(--err-bg);color:var(--err)}
-.pl-done{background:var(--tealb);color:var(--teal)}
 .meta{font-size:13px;color:var(--muted);margin-top:4px}
 .phones{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .ph{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-weight:500;font-size:13.5px;text-decoration:none;border:1px solid transparent;transition:border-color .15s}
@@ -141,12 +132,11 @@ main{padding:4px 0 calc(28px + env(safe-area-inset-bottom))}
 .chiprow::-webkit-scrollbar{display:none}
 .schip{flex:0 0 auto;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;touch-action:manipulation;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
 .schip:hover{border-color:var(--acc);color:var(--acc)}
-.st-none{--sc:var(--muted);--scb:var(--s-noneb)}
 .st-call{--sc:var(--acc);--scb:var(--acc-soft)}
+.st-app{--sc:var(--pup);--scb:var(--pupb)}
 .st-nocall{--sc:var(--amber);--scb:var(--amber-bg)}
 .st-called{--sc:var(--c1);--scb:var(--c1b)}
-.st-gos{--sc:var(--pup);--scb:var(--pupb)}
-.st-wait{--sc:var(--slate);--scb:var(--slateb)}
+.st-sent{--sc:var(--slate);--scb:var(--slateb)}
 .st-deny{--sc:var(--err);--scb:var(--err-bg)}
 .st-done{--sc:var(--teal);--scb:var(--tealb)}
 .schip.on{color:var(--sc);border-color:var(--sc);background:var(--scb)}
@@ -216,12 +206,11 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
   <div class="fbar">
     <select class="sel" id="fregion" aria-label="Регион"><option value="">Все регионы</option></select>
     <button class="chip" data-f="active">Активные</button>
-    <button class="chip" data-f="none">Очередь</button>
     <button class="chip" data-f="call">Позвонить</button>
-    <button class="chip" data-f="nocall">Недозвон</button>
+    <button class="chip" data-f="app">Подать заявку</button>
     <button class="chip" data-f="called">Дозвон</button>
-    <button class="chip" data-f="gos">Заявка</button>
-    <button class="chip" data-f="wait">Ждём</button>
+    <button class="chip" data-f="nocall">Недозвон</button>
+    <button class="chip" data-f="sent">Заявка отправлена</button>
     <button class="chip" data-f="deny">Отказ</button>
     <button class="chip" data-f="done">Устроена</button>
     <button class="chip" data-f="all">Все</button>
@@ -239,7 +228,7 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
       <div class="nonehint" id="emptyhint"></div>
       <div><button id="fclear2">Сбросить фильтры</button></div>
     </div>
-    <p class="help" style="margin-top:14px">Статусы и отметки звонков хранятся в этом браузере; комментарии синхронизируются с колонкой «комментарий» таблицы на Диске (тот же код доступа, что и в основном приложении). Кнопка «Для заявки» копирует данные анкеты — вставьте их в заявление на Госуслугах. Заметку «куда подавать» можно вписать один раз для региона.</p>
+    <p class="help" style="margin-top:14px">Статусы и отметки звонков хранятся в этом браузере; комментарии синхронизируются с колонкой «комментарий» таблицы на Диске (тот же код доступа, что и в основном приложении). Статусы можно отмечать по несколько: сначала планы — «Позвонить», «Подать заявку», потом итоги — «Дозвон», «Недозвон», «Заявка отправлена». Кнопка «Для заявки» копирует номер анкеты — вставьте его в заявление на Госуслугах. Заметку «куда подавать» можно вписать один раз для региона.</p>
   </div>
 </main>
 <input type="file" id="fimpfile" accept=".json" hidden>
@@ -252,8 +241,14 @@ let loading = true;
 let D = (() => { try { const c = JSON.parse(localStorage.getItem(DKEY) || "null"); if (c && Array.isArray(c.rows) && c.rows.length) { loading = false; return c; } } catch (e) {} return { build: "", regions: [], rows: [] }; })();
 let rows = D.rows;
 
-const ST = { none:{l:"Очередь"}, call:{l:"Позвонить"}, nocall:{l:"Недозвон"}, called:{l:"Дозвон"}, gos:{l:"Заявка"}, wait:{l:"Ждём"}, deny:{l:"Отказ"}, done:{l:"Устроена"} };
+const ST = { call:{l:"Позвонить"}, app:{l:"Подать заявку"}, called:{l:"Дозвон"}, nocall:{l:"Недозвон"}, sent:{l:"Заявка отправлена"}, deny:{l:"Отказ"}, done:{l:"Устроена"} };
 const CLOSED = ["deny","done"];
+const ST_LEGACY = { call:["call"], nocall:["nocall"], called:["called"], gos:["sent"], wait:["sent"], deny:["deny"], done:["done"], none:[] };
+function normSt(e) {
+  if (!e || typeof e !== "object") return { sts: [], ts: 0 };
+  if (Array.isArray(e.sts)) return { sts: e.sts.filter(s => ST[s]).slice(), ts: e.ts || 0 };
+  return { sts: (ST_LEGACY[e.st] || []).slice(), ts: e.ts || 0 };
+}
 
 const CKEY = "ankety_comments_v1";
 const WKEY = "ankety_work_v1";
@@ -276,6 +271,19 @@ let WORK = load(WKEY, null);
 if (!WORK || typeof WORK !== "object") WORK = {};
 if (!WORK.status) WORK.status = {};
 if (!WORK.log) WORK.log = [];
+(function migrateStatuses() {
+  let ch = false;
+  for (const k in WORK.status) {
+    const e = WORK.status[k];
+    if (!e || typeof e !== "object") { delete WORK.status[k]; ch = true; continue; }
+    if (Array.isArray(e.sts)) {
+      const f = e.sts.filter(s => ST[s]);
+      if (f.length !== e.sts.length) { WORK.status[k] = { sts: f, ts: e.ts || 0 }; ch = true; }
+    } else if (e.st) { WORK.status[k] = normSt(e); ch = true; }
+    else { delete WORK.status[k]; ch = true; }
+  }
+  if (ch) save(WKEY, WORK);
+})();
 let COMMENTS = load(CKEY, {}) || {};
 let REGNOTE = load(RKEY, {}) || {};
 const _openRaw = load(OKEY, null);
@@ -293,17 +301,20 @@ function saveUi() { save("ankety_ui_v1", ui); }
 
 const F = { q: "", st: "active", reg: "", nw: false };
 
+function deriveSts(r) {
+  const c = (effC(r) || "").toLowerCase();
+  if (!c) return [];
+  if (c.indexOf("недозвон") >= 0) return ["nocall"];
+  if (/устроен|оформлен/.test(c)) return ["done"];
+  if (/не усыновля|суд в кровную/.test(c)) return ["deny"];
+  return [];
+}
 function statusOf(r) {
   const e = WORK.status[ckey(r)];
-  if (e && e.st) return e.st;
-  const c = (effC(r) || "").toLowerCase();
-  if (!c) return "none";
-  if (c.indexOf("недозвон") >= 0) return "nocall";
-  if (/устроен|оформлен/.test(c)) return "done";
-  if (/не усыновля|суд в кровную/.test(c)) return "deny";
-  return "none";
+  if (e && Array.isArray(e.sts)) return e.sts.slice();
+  return deriveSts(r);
 }
-function isActive(r) { return CLOSED.indexOf(statusOf(r)) < 0; }
+function isActive(r) { return !statusOf(r).some(s => CLOSED.includes(s)); }
 
 function phoneParts(p) {
   if (!p) return [];
@@ -338,12 +349,11 @@ async function copyText(txt) {
   }
 }
 function copyFor(r) {
+  if (r.s) { copyText(r.s); return; }
   const lines = ["Регион: " + r.r];
-  if (r.s) lines.push("Номер анкеты: " + r.s);
   lines.push("Ребёнок: " + (r.n || "—") + ", " + agel(r.a) + (r.g ? ", группа здоровья " + r.g : ""));
   lines.push("Телефон оператора: " + (r.p || "—"));
   if (REGNOTE[r.r]) lines.push("Куда подавать: " + REGNOTE[r.r]);
-  if (r.s) lines.push("Ссылка: " + r.u);
   copyText(lines.join("\n"));
 }
 
@@ -367,9 +377,9 @@ function pullHash() {
 }
 
 function matched(r) {
-  const st = statusOf(r);
+  const sts = statusOf(r);
   if (F.st === "active") { if (!isActive(r)) return false; }
-  else if (F.st !== "all" && st !== F.st) return false;
+  else if (F.st !== "all" && !sts.includes(F.st)) return false;
   if (F.nw && !isNew(r)) return false;
   if (F.reg && r.r !== F.reg) return false;
   const q = F.q.trim().toLowerCase().replace(/ё/g, "е");
@@ -409,6 +419,7 @@ const SVG_PHONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 const SVG_EXT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
 const SVG_COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const SVG_CHEV = '<svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+const SVG_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 const PHOTO_BASE = "https://усыновите.рф";
 const SIL = '<svg class="sil" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.6 20.2c.9-3.7 3.9-5.7 7.4-5.7s6.5 2 7.4 5.7c.1.4-.2.8-.6.8H5.2c-.4 0-.7-.4-.6-.8z"/></svg>';
@@ -416,10 +427,10 @@ function photoURL(r) { return r.s ? PHOTO_BASE + "/_next/image?url=" + encodeURI
 document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG") { const th = t.closest(".thumb"); if (th) th.classList.add("noimg"); } }, true);
 
 function cardHTML(r, i) {
-  const k0 = ckey(r), st = statusOf(r), c = effC(r), isNewRow = isNew(r);
+  const k0 = ckey(r), sts = statusOf(r), c = effC(r), isNewRow = isNew(r);
   let chips = "";
   for (const id in ST) {
-    const on = st === id;
+    const on = sts.includes(id);
     chips += '<button type="button" class="schip st-' + id + (on ? " on" : "") + '" data-i="' + i + '" data-st="' + id + '" aria-pressed="' + on + '">' + ST[id].l + "</button>";
   }
   const parts = phoneParts(r.p);
@@ -439,7 +450,7 @@ function cardHTML(r, i) {
   let c2 = '<article class="card' + (isNewRow ? " new" : "") + '" data-i="' + i + '" data-k="' + esc(k0) + '">';
   c2 += '<div class="thumb">' + SIL + (r.s ? '<img loading="lazy" decoding="async" alt="" src="' + photoURL(r) + '">' : "") + "</div>";
   c2 += '<div class="cbody">';
-  c2 += '<div class="top"><span class="nm">' + esc(r.n || "Без имени") + "</span>" + badges + '<span class="pill pl-' + st + '">' + ST[st].l + "</span></div>";
+  c2 += '<div class="top"><span class="nm">' + esc(r.n || "Без имени") + "</span>" + badges + "</div>";
   if (ph) c2 += '<div class="phones">' + ph + "</div>";
   c2 += '<div class="chiprow" role="group" aria-label="Статус отработки">' + chips + "</div>";
   c2 += '<textarea class="note" data-i="' + i + '" rows="2" placeholder="Комментарий…">' + esc(c) + "</textarea>";
@@ -449,6 +460,7 @@ function cardHTML(r, i) {
   if (r.s) c2 += '<a class="btn ghost" href="' + esc(r.u) + '" target="_blank" rel="noopener">' + SVG_EXT + "Анкета</a>";
   c2 += '<button type="button" class="btn small copybtn" data-i="' + i + '">' + SVG_COPY + "Для заявки</button>";
   c2 += '<a class="btn ghost small" href="https://www.gosuslugi.ru/" target="_blank" rel="noopener">' + SVG_EXT + "Госуслуги</a>";
+  c2 += '<button type="button" class="btn small danger delbtn" data-i="' + i + '">' + SVG_TRASH + "Удалить</button>";
   c2 += "</div>";
   if (facts) c2 += '<details><summary>Подробнее</summary><dl class="facts">' + facts + "</dl></details>";
   c2 += "</div></article>";
@@ -513,9 +525,13 @@ function render() {
 
 function setStatus(i, st) {
   const r = rows[i], k = ckey(r);
-  const cur = WORK.status[k];
-  if ((cur && cur.st === st) || st === "none") delete WORK.status[k];
-  else { WORK.status[k] = { st: st, ts: Date.now() }; if (st === "gos") logEv(k, "gos"); }
+  const e = WORK.status[k];
+  const base = (e && Array.isArray(e.sts)) ? e.sts.slice() : deriveSts(r);
+  const had = base.indexOf(st);
+  if (had >= 0) base.splice(had, 1); else base.push(st);
+  WORK.status[k] = { sts: base, ts: Date.now() };
+  if (st === "called" && had < 0) logEv(k, "call");
+  if (st === "sent" && had < 0) logEv(k, "gos");
   save(WKEY, WORK);
   render();
 }
@@ -550,6 +566,39 @@ function remoteSave(k, text, ss) {
   const p = prompt("Код доступа для сохранения на Диск (тот же, что задан в настройках функции):", "");
   if (p) { SECRET = p.trim(); localStorage.setItem("ankety_secret", SECRET); go(SECRET); }
   else flash(ss, "код не введён — только локально", true, 4000);
+}
+
+function askDelete(i) {
+  const r = rows[i]; if (!r) return;
+  if (!confirm("Удалить анкету «" + (r.n || "Без имени") + "» из таблицы на Диске? Она исчезнет из списка и не вернётся при обновлениях (вернуть можно вручную — удалить строку в листе «Удалённые»).")) return;
+  deleteRow(ckey(r));
+}
+function removeLocal(k) {
+  const i = rows.findIndex(x => ckey(x) === k);
+  if (i >= 0) rows.splice(i, 1);
+  delete WORK.status[k];
+  save(WKEY, WORK);
+  delete COMMENTS[k]; persist();
+  try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
+  initRegions(); render(); updateSub();
+}
+function deleteRow(k) {
+  const go = p => {
+    fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "delete", key: k, password: p }) })
+      .then(resp => resp.text().then(b => ({ s: resp.status, b: b })))
+      .then(x => {
+        let j = null; try { j = JSON.parse(x.b); } catch (err) {}
+        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (err) {} SECRET = ""; toast("Неверный код доступа — код сброшен, попробуй ещё раз"); return; }
+        if (x.s >= 200 && x.s < 300) { removeLocal(k); toast("Анкета удалена из таблицы"); return; }
+        if (j && j.error && /не найдена/.test(j.error)) { removeLocal(k); toast("Анкеты уже нет в таблице — убрала со страницы"); return; }
+        toast((j && j.error) || "Не удалось удалить анкету");
+      })
+      .catch(() => toast("Нет сети — анкета не удалена"));
+  };
+  if (SECRET) { go(SECRET); return; }
+  const p = prompt("Код доступа для удаления анкеты (тот же, что задан в настройках функции):", "");
+  if (p) { SECRET = p.trim(); localStorage.setItem("ankety_secret", SECRET); go(SECRET); }
 }
 
 function updateSub() { $("#sub").textContent = rows.length ? (npl(rows.length) + " · " + (D.build || "")) : (loading ? "загрузка данных…" : "нет сети"); }
@@ -606,6 +655,8 @@ document.addEventListener("click", e => {
   if (t.closest(".calllog")) { const i = t.closest(".calllog").dataset.i; logEv(i != null ? ckey(rows[+i]) : null, "call"); return; }
   const cp = t.closest(".copybtn");
   if (cp) { copyFor(rows[+cp.dataset.i]); return; }
+  const db = t.closest(".delbtn");
+  if (db) { askDelete(+db.dataset.i); return; }
   const gt = t.closest(".gtoggle");
   if (gt) { const reg = gt.dataset.reg; if (openSet.has(reg)) openSet.delete(reg); else openSet.add(reg); save(OKEY, [...openSet]); render(); return; }
   const fc = t.closest(".chip[data-f]");
@@ -682,8 +733,8 @@ $("#fimpfile").addEventListener("change", e => {
       const j = JSON.parse(rd.result);
       let n = 0;
       if (j.work && j.work.status) for (const k in j.work.status) {
-        const a = WORK.status[k], b = j.work.status[k];
-        if (!a || (b && b.ts && (a.ts || 0) < b.ts)) { WORK.status[k] = b; n++; }
+        const a = WORK.status[k], b = normSt(j.work.status[k]);
+        if (!a || !Array.isArray(a.sts) || (b.ts && (a.ts || 0) < b.ts)) { WORK.status[k] = b; n++; }
       }
       if (j.regions) for (const g in j.regions) if (j.regions[g]) REGNOTE[g] = j.regions[g];
       if (j.work && j.work.log) WORK.log = WORK.log.concat(j.work.log).slice(-400);
