@@ -254,6 +254,7 @@ function saveUi() { try { localStorage.setItem(UKEY, JSON.stringify(ui)); } catc
 
 const ages = new Set(Array.isArray(ui.ages) ? ui.ages : []);
 const grs = new Set(Array.isArray(ui.grs) ? ui.grs : []);
+const tys = new Set(Array.isArray(ui.tys) ? ui.tys : []);
 let onlyNew = !!ui.onlyNew;
 let onlyMine = !!ui.onlyMine;
 let editing = null;
@@ -272,10 +273,36 @@ function initRegions() {
   if (want && [...fregion.options].some(o => o.value === want)) fregion.value = want;
 }
 
+const tyNorm = s => (s || "").trim().toLowerCase().replace(/ё/g, "е");
+function tyParts(r) { return String(r.t || "").split(",").map(tyNorm).filter(Boolean); }
+function initTy() {
+  const cnt = {}, label = {};
+  for (const r of rows) {
+    const t0 = String(r.t || "");
+    for (const p of tyParts(r)) {
+      cnt[p] = (cnt[p] || 0) + 1;
+      if (!label[p]) label[p] = t0.split(",").map(x => x.trim()).find(x => tyNorm(x) === p) || p;
+    }
+  }
+  const list = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, "ru"));
+  document.querySelectorAll(".chip[data-ty]").forEach(ch => ch.remove());
+  const anchor = $("#fnew");
+  for (const p of list) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.ty = p;
+    b.textContent = label[p] + " · " + cnt[p];
+    b.setAttribute("aria-label", "Тип устройства: " + label[p]);
+    b.onclick = () => { tys.has(p) ? tys.delete(p) : tys.add(p); b.ariaPressed = tys.has(p); ui.tys = [...tys]; saveUi(); render(); };
+    anchor.parentNode.insertBefore(b, anchor);
+  }
+  syncChipStates();
+}
+
 function setChip(el, on) { el.ariaPressed = on; }
 function syncChipStates() {
   document.querySelectorAll(".chip[data-age]").forEach(ch => setChip(ch, ages.has(ch.dataset.age)));
   document.querySelectorAll(".chip[data-gr]").forEach(ch => setChip(ch, grs.has(ch.dataset.gr)));
+  document.querySelectorAll(".chip[data-ty]").forEach(ch => setChip(ch, tys.has(ch.dataset.ty)));
   setChip($("#fnew"), onlyNew); setChip($("#fmine"), onlyMine);
 }
 document.querySelectorAll(".chip[data-age]").forEach(ch => ch.onclick = () => { const a = ch.dataset.age; ages.has(a) ? ages.delete(a) : ages.add(a); ch.ariaPressed = ages.has(a); ui.ages = [...ages]; saveUi(); render(); });
@@ -297,6 +324,7 @@ function match(r) {
   if (fregion.value && r.r !== fregion.value) return false;
   if (ages.size && !ages.has(String(r.a))) return false;
   if (grs.size && !grs.has(String(r.g))) return false;
+  if (tys.size && !tyParts(r).some(p => tys.has(p))) return false;
   if (onlyNew && !isNew(r)) return false;
   if (onlyMine && !ov[ckey(r)]) return false;
   return true;
@@ -467,7 +495,7 @@ function removeLocal(k) {
   delete ov[k]; persist();
   delete syncStatus[k];
   try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
-  initRegions(); render(); updateSub();
+  initRegions(); initTy(); render(); updateSub();
 }
 function deleteRow(k) {
   if (!API_URL) return;
@@ -490,10 +518,10 @@ function deleteRow(k) {
 }
 
 function clearFilters() {
-  ages.clear(); grs.clear(); onlyNew = false; onlyMine = false;
+  ages.clear(); grs.clear(); tys.clear(); onlyNew = false; onlyMine = false;
   $("#search").value = ""; ui.q = "";
   fregion.value = ""; ui.region = "";
-  ui.ages = []; ui.grs = []; ui.onlyNew = false; ui.onlyMine = false; saveUi();
+  ui.ages = []; ui.grs = []; ui.tys = []; ui.onlyNew = false; ui.onlyMine = false; saveUi();
   syncChipStates(); render();
 }
 $("#fclear").onclick = clearFilters;
@@ -531,7 +559,7 @@ function render() {
   $("#emptyhint").textContent = (rows.length && onlyNew && nNew === 0)
     ? "Фильтр «Только новые» показывает анкеты, добавленные сегодняшним обновлением таблицы. Сегодня новых не было — обнови данные через меню ⋯ или сними фильтр."
     : "";
-  const active = $("#search").value.trim() || fregion.value || ages.size || grs.size || onlyNew || onlyMine;
+  const active = $("#search").value.trim() || fregion.value || ages.size || grs.size || tys.size || onlyNew || onlyMine;
   $("#fclear").hidden = !active || !rows.length;
   $("#fclear2").hidden = !rows.length;
   $("#empty").hidden = filtered.length > 0;
@@ -554,6 +582,7 @@ async function pullData(manual) {
       D = j.data; rows = D.rows; loading = false;
       try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
       initRegions();
+      initTy();
       updateSub();
       render();
     } else { if (manual) $("#sub").textContent = D.rows.length ? "не удалось обновить — показываю сохранённую копию" : "не удалось обновить"; loading = false; if (!rows.length) { updateSub(); render(); } }
@@ -589,6 +618,7 @@ try {
 } catch (e) {}
 
 initRegions();
+initTy();
 syncChipStates();
 $("#search").value = typeof ui.q === "string" ? ui.q : "";
 $("#sort").value = ["d", "newd", "name", "age"].includes(ui.sort) ? ui.sort : "d";

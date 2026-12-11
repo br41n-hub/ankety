@@ -328,7 +328,7 @@ try { ui = JSON.parse(localStorage.getItem("ankety_ui_v1") || "{}") || {}; } cat
 if (typeof ui !== "object" || !ui) ui = {};
 function saveUi() { save("ankety_ui_v1", ui); }
 
-const F = { q: "", st: "active", reg: "", nw: false };
+const F = { q: "", st: "active", reg: "", nw: false, ty: new Set() };
 
 function deriveSts(r) {
   const c = (effC(r) || "").toLowerCase();
@@ -392,6 +392,7 @@ function pushHash() {
   if (F.st !== "active") p.set("st", F.st);
   if (F.reg) p.set("reg", F.reg);
   if (F.nw) p.set("nw", "1");
+  if (F.ty.size) p.set("ty", [...F.ty].join(","));
   const s = p.toString();
   history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
 }
@@ -403,6 +404,7 @@ function pullHash() {
   if (p.has("st") && ST[p.get("st")]) F.st = p.get("st");
   if (p.has("reg")) F.reg = p.get("reg");
   if (p.has("nw")) F.nw = true;
+  if (p.has("ty")) F.ty = new Set(p.get("ty").split(",").map(tyNorm).filter(Boolean));
 }
 
 function matched(r) {
@@ -411,6 +413,7 @@ function matched(r) {
   else if (F.st !== "all" && !sts.includes(F.st)) return false;
   if (F.nw && !isNew(r)) return false;
   if (F.reg && r.r !== F.reg) return false;
+  if (F.ty.size && !tyParts(r).some(p => F.ty.has(p))) return false;
   const q = F.q.trim().toLowerCase().replace(/ё/g, "е");
   if (q) {
     const hay = [r.n, r.r, r.p, r.s, effC(r)].filter(Boolean).join(" ").toLowerCase().replace(/ё/g, "е");
@@ -439,6 +442,31 @@ function initRegions() {
   for (const rg of list) { const o = document.createElement("option"); o.value = rg; o.textContent = rg + (counts[rg] ? " · " + counts[rg] : ""); fregion.appendChild(o); }
   if (prev && [...fregion.options].some(o => o.value === prev)) fregion.value = prev;
   else { F.reg = fregion.value; }
+}
+
+const tyNorm = s => (s || "").trim().toLowerCase().replace(/ё/g, "е");
+function tyParts(r) { return String(r.t || "").split(",").map(tyNorm).filter(Boolean); }
+function initTy() {
+  const cnt = {}, label = {};
+  for (const r of rows) {
+    const t0 = String(r.t || "");
+    for (const p of tyParts(r)) {
+      cnt[p] = (cnt[p] || 0) + 1;
+      if (!label[p]) label[p] = t0.split(",").map(x => x.trim()).find(x => tyNorm(x) === p) || p;
+    }
+  }
+  const list = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, "ru"));
+  document.querySelectorAll(".chip[data-ty]").forEach(ch => ch.remove());
+  const anchor = $("#fnew");
+  for (const p of list) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.dataset.ty = p;
+    b.textContent = label[p] + " · " + cnt[p];
+    b.setAttribute("aria-label", "Тип устройства: " + label[p]);
+    b.onclick = () => { F.ty.has(p) ? F.ty.delete(p) : F.ty.add(p); applyFUI(); render(); };
+    anchor.parentNode.insertBefore(b, anchor);
+  }
+  applyFUI();
 }
 
 function regionPhone(reg) { for (const r of rows) { if (r.r === reg) { const p = phoneParts(r.p); if (p.length) return p[0]; } } return null; }
@@ -555,7 +583,7 @@ function render() {
   $("#emptyhint").textContent = (rows.length && F.nw && rows.filter(isNew).length === 0)
     ? "Фильтр «Только новые» показывает анкеты, добавленные сегодняшним обновлением таблицы. Сегодня новых не было — обнови данные через меню ⋯ или сними фильтр."
     : "";
-  const active = F.q.trim() || F.st !== "active" || F.reg || F.nw;
+  const active = F.q.trim() || F.st !== "active" || F.reg || F.nw || F.ty.size;
   $("#fclear").hidden = !active || !rows.length;
   $("#fclear2").hidden = !rows.length;
   $("#empty").hidden = shown > 0;
@@ -720,7 +748,7 @@ function removeLocal(k) {
   if (hadStatus) statusBatch([{ k: k, sts: [], ts: Date.now() }], true);
   delete COMMENTS[k]; persist();
   try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
-  initRegions(); render(); updateSub();
+  initRegions(); initTy(); render(); updateSub();
 }
 function deleteRow(k) {
   const go = p => {
@@ -753,6 +781,7 @@ async function pullData(manual) {
       mergeWork(j.data.work);
       try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
       initRegions();
+      initTy();
       updateSub();
       render();
       if (manual) toast("Данные обновлены: " + D.build);
@@ -769,7 +798,7 @@ async function pullData(manual) {
 }
 
 function clearFilters() {
-  F.q = ""; F.st = "active"; F.reg = ""; F.nw = false;
+  F.q = ""; F.st = "active"; F.reg = ""; F.nw = false; F.ty.clear();
   $("#search").value = "";
   fregion.value = "";
   render(); applyFUI();
@@ -785,6 +814,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open)
 
 function applyFUI() {
   document.querySelectorAll(".chip[data-f]").forEach(ch => ch.setAttribute("aria-pressed", ch.dataset.f === F.st));
+  document.querySelectorAll(".chip[data-ty]").forEach(ch => ch.setAttribute("aria-pressed", F.ty.has(ch.dataset.ty)));
   $("#fnew").setAttribute("aria-pressed", F.nw);
   $("#search").value = F.q;
 }
@@ -915,6 +945,7 @@ try {
 
 pullHash();
 initRegions();
+initTy();
 render();
 applyFUI();
 $("#search").value = F.q;
