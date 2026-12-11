@@ -78,6 +78,7 @@ h1{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em}
 
 .fbar{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
 .fbar::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){.fbar{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}.fbar::-webkit-scrollbar{display:block;height:8px}.fbar::-webkit-scrollbar-thumb{background:var(--line2);border-radius:4px}.fbar::-webkit-scrollbar-track{background:transparent}}
 .sel{flex:0 0 auto;max-width:230px;padding:8px 12px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink)}
 .chip{flex:0 0 auto;padding:8px 13px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .chip:hover{border-color:var(--acc)}
@@ -455,6 +456,7 @@ function cardHTML(r, i) {
   else if (r.p) ph = '<span class="ph plain">' + esc(r.p) + "</span>";
   let badges = '<span class="b">' + esc(agel(r.a)) + "</span>";
   if (r.g) badges += '<span class="b g' + r.g + '">гр. ' + r.g + "</span>";
+  if (r.t) badges += '<span class="b ty">' + esc(r.t) + "</span>";
   if (isNewRow) badges += '<span class="b new">новая</span>';
   if (COMMENTS[k0]) badges += '<span class="b mod">правка</span>';
   if (r.rs) badges += '<span class="b spec">спец. регион</span>';
@@ -830,6 +832,7 @@ updateSub();
 applyTheme();
 document.querySelectorAll(".note,.regnote").forEach(autoGrow);
 pullData();
+(function(){var f=document.querySelector(".fbar");if(f)f.addEventListener("wheel",function(e){if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&f.scrollWidth>f.clientWidth+1){f.scrollLeft+=e.deltaY;e.preventDefault();}},{passive:false});})();
 </script>
 </body>
 </html>
