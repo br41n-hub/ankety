@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F4F1" id="themecolor">
+<title>Отработка анкет — усыновите.рф</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F4F1; --surf:#FFFFFF; --ink:#1F2A32; --muted:#5E6C74;
+  --line:#DAE0DA; --line2:#C7D0C9;
+  --acc:#2E5E9E; --acc-h:#25497B; --acc-soft:#E8EFF8;
+  --amber:#8A6116; --amber-bg:#F7EDD8; --amber-line:#E2CFA0;
+  --ok:#1F6E45; --ok-bg:#E4F1E9;
+  --err:#A33A28; --err-bg:#F9E7E3;
+  --c1:#276B47; --c1b:#DFF0E5; --c2:#8A6116; --c2b:#F7ECD4; --c3:#A8471F; --c3b:#F8E4DA;
+  --note-bg:#F5F0E2; --note-line:#D6C682;
+  --s-noneb:#EAEDE8; --pup:#6D28D9; --pupb:#F0E7FB;
+  --slate:#47566B; --slateb:#E9EDF3;
+  --teal:#0B5F54; --tealb:#DDF0ED;
+  --sh:0 1px 2px rgba(31,42,50,.06);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme=light]){
+    --bg:#171B1E; --surf:#1F242A; --ink:#E5EAE4; --muted:#97A5A2;
+    --line:#2E363C; --line2:#3A434A;
+    --acc:#82A8DB; --acc-h:#9FBBE4; --acc-soft:#242E3B;
+    --amber:#D8AC55; --amber-bg:#2B2619; --amber-line:#4E4426;
+    --ok:#7CC79C; --ok-bg:#1F2C25;
+    --err:#E39383; --err-bg:#31211E;
+    --c1:#84C79F; --c1b:#20302A; --c2:#D3AE62; --c2b:#2E2A1D; --c3:#E09A7E; --c3b:#2F2420;
+    --note-bg:#26251E; --note-line:#6B5F33;
+    --s-noneb:#262C31; --pup:#C99BF5; --pupb:#2B2338;
+    --slate:#A7B6CC; --slateb:#262E38;
+    --teal:#7BC9BC; --tealb:#1D2C2A;
+    --sh:none; color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#171B1E; --surf:#1F242A; --ink:#E5EAE4; --muted:#97A5A2;
+  --line:#2E363C; --line2:#3A434A;
+  --acc:#82A8DB; --acc-h:#9FBBE4; --acc-soft:#242E3B;
+  --amber:#D8AC55; --amber-bg:#2B2619; --amber-line:#4E4426;
+  --ok:#7CC79C; --ok-bg:#1F2C25;
+  --err:#E39383; --err-bg:#31211E;
+  --c1:#84C79F; --c1b:#20302A; --c2:#D3AE62; --c2b:#2E2A1D; --c3:#E09A7E; --c3b:#2F2420;
+  --note-bg:#26251E; --note-line:#6B5F33;
+  --s-noneb:#262C31; --pup:#C99BF5; --pupb:#2B2338;
+  --slate:#A7B6CC; --slateb:#262E38;
+  --teal:#7BC9BC; --tealb:#1D2C2A;
+  --sh:none; color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Golos Text",system-ui,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:780px;margin:0 auto;padding:0 14px}
+
+header{position:sticky;top:0;z-index:20;background:var(--surf);border-bottom:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.hrow{display:flex;align-items:baseline;gap:10px}
+h1{font-size:19px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{font-size:12.5px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.stats{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+#search{width:100%;margin-top:8px;padding:11px 14px;border:1.5px solid var(--line2);border-radius:12px;font-size:16px;font-family:inherit;background:var(--bg);color:var(--ink);outline:none;transition:border-color .15s}
+#search:focus{border-color:var(--acc);background:var(--surf)}
+.menu-wrap{position:relative;flex:0 0 auto;align-self:center}
+.menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line2);border-radius:10px;font-size:20px;line-height:1;color:var(--ink);background:var(--bg)}
+.menu summary::-webkit-details-marker{display:none}
+.menu[open] summary{border-color:var(--acc);color:var(--acc)}
+.pop{position:absolute;right:0;top:42px;min-width:220px;background:var(--surf);border:1px solid var(--line2);border-radius:12px;box-shadow:0 8px 28px rgba(15,22,28,.18);padding:6px;z-index:40}
+.pop button,.pop a{display:block;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font-size:14.5px;font-family:inherit;color:var(--ink);text-decoration:none;cursor:pointer}
+.pop button:hover,.pop a:hover{background:var(--acc-soft)}
+.pop button.danger{color:var(--err)}
+
+.fbar{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.sel{flex:0 0 auto;max-width:230px;padding:8px 12px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink)}
+.chip{flex:0 0 auto;padding:8px 13px;border:1px solid var(--line2);border-radius:20px;background:var(--surf);font-size:14px;font-family:inherit;color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--acc)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] .chip[aria-pressed=true]{color:#141A20}
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .chip[aria-pressed=true]{color:#141A20} }
+
+main{padding:4px 0 calc(28px + env(safe-area-inset-bottom))}
+.count{font-size:13px;color:var(--muted);padding:6px 0 2px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+.linkbtn{background:none;border:none;padding:0;font:inherit;font-size:13px;color:var(--acc);cursor:pointer;text-decoration:underline}
+
+.grp{border:1px solid var(--line);border-radius:14px;background:var(--surf);margin-top:10px}
+.grow{display:flex;gap:8px;align-items:stretch;padding:8px 10px 8px}
+.gtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:11px;border:1px solid var(--line2);background:var(--bg);cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;color:var(--ink);text-align:left;touch-action:manipulation;transition:border-color .15s,color .15s}
+.gtoggle:hover{border-color:var(--acc);color:var(--acc)}
+.gtoggle .chev{flex:0 0 auto;color:var(--muted);transition:transform .18s}
+.gtoggle[aria-expanded=true] .chev{transform:rotate(90deg)}
+.gname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcnt{margin-left:auto;color:var(--muted);font-weight:400;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gnew{color:var(--amber);font-size:12.5px;font-weight:600;white-space:nowrap}
+.rgcall{width:40px;border:1px solid var(--line2);border-radius:11px;display:grid;place-items:center;color:var(--acc);background:var(--bg);flex:0 0 auto;text-decoration:none;transition:border-color .15s,background .15s}
+.rgcall:hover{border-color:var(--acc);background:var(--acc-soft)}
+.gbody{padding:2px 10px 10px;display:flex;flex-direction:column;gap:8px}
+.regnote{width:100%;min-height:44px;overflow:hidden;resize:vertical;padding:8px 11px;border:1px dashed var(--line2);border-radius:10px;background:var(--note-bg);color:var(--ink);font-family:inherit;font-size:14.5px;line-height:1.45;transition:border-color .15s}
+.regnote:focus{border-color:var(--note-line);outline:none}
+
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:13px 14px;box-shadow:var(--sh);display:flex;gap:12px;align-items:flex-start}
+.card.new{border-color:var(--amber-line);box-shadow:inset 3px 0 0 var(--amber),var(--sh)}
+.thumb{flex:0 0 88px;width:88px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;position:relative;background:var(--acc-soft)}
+.thumb .sil{position:absolute;left:18%;top:13%;width:64%;height:74%;color:var(--acc);opacity:.38}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;transition:transform .2s}
+.thumb:hover img{transform:scale(1.04)}
+.thumb.noimg img{display:none}
+.cbody{min-width:0;flex:1}
+@media (max-width:360px){.thumb{flex-basis:72px;width:72px}}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.nm{font-weight:600;font-size:16.5px}
+.b{font-size:12px;padding:3px 9px;border-radius:10px;background:var(--acc-soft);color:var(--acc);font-weight:500}
+.b.g1{background:var(--c1b);color:var(--c1)}
+.b.g2{background:var(--c2b);color:var(--c2)}
+.b.g3{background:var(--c3b);color:var(--c3)}
+.b.new{background:var(--amber);color:#fff}
+:root[data-theme=dark] .b.new{color:#171B1E}
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .b.new{color:#171B1E} }
+.b.mod{background:var(--amber-bg);color:var(--amber)}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:10px;white-space:nowrap;margin-left:auto;flex:0 0 auto}
+.pl-none{background:var(--s-noneb);color:var(--muted)}
+.pl-call{background:var(--acc-soft);color:var(--acc)}
+.pl-nocall{background:var(--amber-bg);color:var(--amber)}
+.pl-called{background:var(--c1b);color:var(--c1)}
+.pl-gos{background:var(--pupb);color:var(--pup)}
+.pl-wait{background:var(--slateb);color:var(--slate)}
+.pl-deny{background:var(--err-bg);color:var(--err)}
+.pl-done{background:var(--tealb);color:var(--teal)}
+.meta{font-size:13px;color:var(--muted);margin-top:4px}
+.phones{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.ph{display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border-radius:9px;background:var(--acc-soft);color:var(--acc);font-weight:500;font-size:13.5px;text-decoration:none;border:1px solid transparent;transition:border-color .15s}
+.ph:hover{border-color:var(--acc)}
+.ph.plain{background:transparent;color:var(--muted);border-color:var(--line2);cursor:default}
+.chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:10px;padding:2px 2px 2px}
+.chiprow::-webkit-scrollbar{display:none}
+.schip{flex:0 0 auto;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--surf);font-family:inherit;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;touch-action:manipulation;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.schip:hover{border-color:var(--acc);color:var(--acc)}
+.st-none{--sc:var(--muted);--scb:var(--s-noneb)}
+.st-call{--sc:var(--acc);--scb:var(--acc-soft)}
+.st-nocall{--sc:var(--amber);--scb:var(--amber-bg)}
+.st-called{--sc:var(--c1);--scb:var(--c1b)}
+.st-gos{--sc:var(--pup);--scb:var(--pupb)}
+.st-wait{--sc:var(--slate);--scb:var(--slateb)}
+.st-deny{--sc:var(--err);--scb:var(--err-bg)}
+.st-done{--sc:var(--teal);--scb:var(--tealb)}
+.schip.on{color:var(--sc);border-color:var(--sc);background:var(--scb)}
+.note{width:100%;min-height:48px;max-height:260px;overflow:hidden;resize:vertical;margin-top:10px;padding:9px 11px;border:1.5px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:14.5px;line-height:1.45;transition:border-color .15s,background .15s}
+.note:focus{border-color:var(--acc);outline:none;background:var(--surf)}
+.savest{font-size:12.5px;color:var(--muted);margin-top:4px;min-height:16px}
+.savest.ok{color:var(--ok)}
+.savest.err{color:var(--err)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:transform .12s,background .15s,border-color .15s}
+.btn:hover{border-color:var(--acc)}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+:root[data-theme=dark] .btn.primary{color:#141A20}
+@media (prefers-color-scheme: dark){ :root:not([data-theme=light]) .btn.primary{color:#141A20} }
+.btn.primary:hover{background:var(--acc-h);border-color:var(--acc-h)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--acc)}
+.btn.ghost:hover{background:var(--acc-soft)}
+.btn.small{height:38px;font-size:13.5px;padding:0 11px}
+.btn.danger{color:var(--err)}
+.btn svg{flex:0 0 auto}
+details{margin-top:9px}
+details>summary{cursor:pointer;font-size:14px;color:var(--acc);font-weight:500}
+.facts{margin-top:7px;font-size:14px;display:grid;gap:5px}
+.facts>div{display:grid;grid-template-columns:minmax(96px,auto) 1fr;gap:10px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.none{text-align:center;color:var(--muted);padding:34px 10px}
+.none button{margin-top:10px;padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--acc);font-family:inherit;font-size:14px;cursor:pointer}
+.nonehint{font-size:13px;margin-top:8px;max-width:42ch;margin-left:auto;margin-right:auto}
+footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:50}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hrow">
+      <h1>Отработка анкет</h1>
+      <span class="sub" id="sub" aria-live="polite"></span>
+      <div class="menu-wrap">
+        <details class="menu" id="menu">
+          <summary aria-label="Дополнительно">⋯</summary>
+          <div class="pop">
+            <button id="fpull">Обновить данные</button>
+            <button id="fexp">Экспорт отработки</button>
+            <button id="fimp">Импорт отработки…</button>
+            <button id="freset" class="danger">Сбросить статусы…</button>
+            <a href="https://yadi.sk/d/MpZ7339dj5pvXw" target="_blank" rel="noopener">Таблица на Диске</a>
+            <button id="ftheme">Тема: авто</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="stats">
+      <span class="stat"><b id="cQueue">–</b> в очереди</span>
+      <span class="stat"><b id="cCall">0</b> звонков сегодня</span>
+      <span class="stat"><b id="cGos">0</b> заявок сегодня</span>
+    </div>
+    <input id="search" type="search" inputmode="search" aria-label="Поиск" placeholder="Имя, регион, телефон, комментарий…">
+  </div>
+</header>
+<div class="wrap">
+  <div class="fbar">
+    <select class="sel" id="fregion" aria-label="Регион"><option value="">Все регионы</option></select>
+    <button class="chip" data-f="active">Активные</button>
+    <button class="chip" data-f="none">Очередь</button>
+    <button class="chip" data-f="call">Позвонить</button>
+    <button class="chip" data-f="nocall">Недозвон</button>
+    <button class="chip" data-f="called">Дозвон</button>
+    <button class="chip" data-f="gos">Заявка</button>
+    <button class="chip" data-f="wait">Ждём</button>
+    <button class="chip" data-f="deny">Отказ</button>
+    <button class="chip" data-f="done">Устроена</button>
+    <button class="chip" data-f="all">Все</button>
+    <button class="chip" id="fnew">Только новые</button>
+    <button class="chip" id="sortchip">Как в таблице</button>
+    <button class="chip" id="fopen">Развернуть всё</button>
+  </div>
+</div>
+<main>
+  <div class="wrap">
+    <div class="count"><span id="cnt" aria-live="polite"></span><button class="linkbtn" id="fclear" hidden>сбросить фильтры</button></div>
+    <div id="list"></div>
+    <div class="none" id="empty" hidden>
+      <span id="emptytitle">Ничего не нашлось.<br>Проверьте фильтры или сбросьте их.</span>
+      <div class="nonehint" id="emptyhint"></div>
+      <div><button id="fclear2">Сбросить фильтры</button></div>
+    </div>
+    <p class="help" style="margin-top:14px">Статусы и отметки звонков хранятся в этом браузере; комментарии синхронизируются с колонкой «комментарий» таблицы на Диске (тот же код доступа, что и в основном приложении). Кнопка «Для заявки» копирует данные анкеты — вставьте их в заявление на Госуслугах. Заметку «куда подавать» можно вписать один раз для региона.</p>
+  </div>
+</main>
+<input type="file" id="fimpfile" accept=".json" hidden>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><div class="wrap" style="padding:20px 14px;color:var(--muted)">Для работы страницы нужен JavaScript.</div></noscript>
+<script>
+"use strict";
+const DKEY = "ankety_data_cache";
+let loading = true;
+let D = (() => { try { const c = JSON.parse(localStorage.getItem(DKEY) || "null"); if (c && Array.isArray(c.rows) && c.rows.length) { loading = false; return c; } } catch (e) {} return { build: "", regions: [], rows: [] }; })();
+let rows = D.rows;
+
+const ST = { none:{l:"Очередь"}, call:{l:"Позвонить"}, nocall:{l:"Недозвон"}, called:{l:"Дозвон"}, gos:{l:"Заявка"}, wait:{l:"Ждём"}, deny:{l:"Отказ"}, done:{l:"Устроена"} };
+const CLOSED = ["deny","done"];
+
+const CKEY = "ankety_comments_v1";
+const WKEY = "ankety_work_v1";
+const RKEY = "ankety_work_regions";
+const OKEY = "ankety_work_open";
+const API_URL = "https://functions.yandexcloud.net/d4e80u3b4n5c42g58vrp";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const agel = a => a === 0 ? "до 1 года" : a + " " + (a === 1 ? "год" : a < 5 ? "года" : "лет");
+const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return (m10 === 1 && m100 !== 11) ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? few : many; };
+const npl = n => n + " " + plural(n, "анкета", "анкеты", "анкет");
+const TODAY = (() => { const t = new Date(); return String(t.getDate()).padStart(2, "0") + "." + String(t.getMonth() + 1).padStart(2, "0") + "." + t.getFullYear(); })();
+const isNew = r => r.d === TODAY;
+
+function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+let WORK = load(WKEY, null);
+if (!WORK || typeof WORK !== "object") WORK = {};
+if (!WORK.status) WORK.status = {};
+if (!WORK.log) WORK.log = [];
+let COMMENTS = load(CKEY, {}) || {};
+let REGNOTE = load(RKEY, {}) || {};
+const _openRaw = load(OKEY, null);
+const openSet = new Set(Array.isArray(_openRaw) ? _openRaw : (_openRaw ? Object.keys(_openRaw) : []));
+let SECRET = localStorage.getItem("ankety_secret") || "";
+
+function ckey(r) { return r.s ? "s:" + r.s : "n:" + (r.n || "") + "|" + (r.r || "") + "|" + (r.d || ""); }
+function effC(r) { const o = COMMENTS[ckey(r)]; if (!o) return r.c || ""; return (typeof o === "object" && o !== null) ? String(o.t || "") : String(o); }
+function persist() { save(CKEY, COMMENTS); }
+
+let ui = {};
+try { ui = JSON.parse(localStorage.getItem("ankety_ui_v1") || "{}") || {}; } catch (e) { ui = {}; }
+if (typeof ui !== "object" || !ui) ui = {};
+function saveUi() { save("ankety_ui_v1", ui); }
+
+const F = { q: "", st: "active", reg: "", nw: false };
+
+function statusOf(r) {
+  const e = WORK.status[ckey(r)];
+  if (e && e.st) return e.st;
+  const c = (effC(r) || "").toLowerCase();
+  if (!c) return "none";
+  if (c.indexOf("недозвон") >= 0) return "nocall";
+  if (/устроен|оформлен/.test(c)) return "done";
+  if (/не усыновля|суд в кровную/.test(c)) return "deny";
+  return "none";
+}
+function isActive(r) { return CLOSED.indexOf(statusOf(r)) < 0; }
+
+function phoneParts(p) {
+  if (!p) return [];
+  const out = [], seen = new Set();
+  for (const seg0 of String(p).split(/[,;\n]/)) {
+    const seg = seg0.replace(/доб\.?\s*\d+/gi, " ").trim();
+    let d = seg.replace(/\D/g, "");
+    if (d.length < 7) continue;
+    if (d.length === 11 && d[0] === "8") d = "7" + d.slice(1);
+    else if (d.length === 10) d = "7" + d;
+    const tel = "+" + d;
+    if (seen.has(tel)) continue;
+    seen.add(tel);
+    const label = seg0.trim().replace(/\s+/g, " ") || tel;
+    out.push({ tel, label });
+  }
+  return out;
+}
+
+function cntToday(act) { const day = new Date().toDateString(); let n = 0; for (const e of WORK.log) { if (e.act === act && new Date(e.ts).toDateString() === day) n++; } return n; }
+function logEv(k, act) { WORK.log.push({ k, act, ts: Date.now() }); if (WORK.log.length > 400) WORK.log = WORK.log.slice(-400); save(WKEY, WORK); updStats(); }
+
+let toastT = 0;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2400); }
+
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); toast("Скопировано в буфер"); }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("Скопировано в буфер"); } catch (err) { toast("Не удалось скопировать"); }
+    document.body.removeChild(ta);
+  }
+}
+function copyFor(r) {
+  const lines = ["Регион: " + r.r];
+  if (r.s) lines.push("Номер анкеты: " + r.s);
+  lines.push("Ребёнок: " + (r.n || "—") + ", " + agel(r.a) + (r.g ? ", группа здоровья " + r.g : ""));
+  lines.push("Телефон оператора: " + (r.p || "—"));
+  if (REGNOTE[r.r]) lines.push("Куда подавать: " + REGNOTE[r.r]);
+  if (r.s) lines.push("Ссылка: " + r.u);
+  copyText(lines.join("\n"));
+}
+
+function pushHash() {
+  const p = new URLSearchParams();
+  if (F.q) p.set("q", F.q);
+  if (F.st !== "active") p.set("st", F.st);
+  if (F.reg) p.set("reg", F.reg);
+  if (F.nw) p.set("nw", "1");
+  const s = p.toString();
+  history.replaceState(null, "", location.pathname + location.search + (s ? "#" + s : ""));
+}
+function pullHash() {
+  const h = location.hash.replace(/^#/, "");
+  if (!h) return;
+  const p = new URLSearchParams(h);
+  if (p.has("q")) F.q = p.get("q");
+  if (p.has("st") && ST[p.get("st")]) F.st = p.get("st");
+  if (p.has("reg")) F.reg = p.get("reg");
+  if (p.has("nw")) F.nw = true;
+}
+
+function matched(r) {
+  const st = statusOf(r);
+  if (F.st === "active") { if (!isActive(r)) return false; }
+  else if (F.st !== "all" && st !== F.st) return false;
+  if (F.nw && !isNew(r)) return false;
+  if (F.reg && r.r !== F.reg) return false;
+  const q = F.q.trim().toLowerCase().replace(/ё/g, "е");
+  if (q) {
+    const hay = [r.n, r.r, r.p, r.s, effC(r)].filter(Boolean).join(" ").toLowerCase().replace(/ё/g, "е");
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+let sortMode = "d";
+const SORTS = ["d", "name", "age"];
+function sortRows(idxs) {
+  const m = SORTS.includes(sortMode) ? sortMode : "d";
+  if (m === "name") return [...idxs].sort((a, b) => (rows[a].n || "").localeCompare(rows[b].n || "", "ru"));
+  if (m === "age") return [...idxs].sort((a, b) => (rows[a].a ?? 99) - (rows[b].a ?? 99));
+  return idxs;
+}
+
+const fregion = $("#fregion");
+function initRegions() {
+  const prev = F.reg;
+  const counts = {};
+  for (const r of rows) { const k = r.r || "Без региона"; counts[k] = (counts[k] || 0) + 1; }
+  const rk = s => (s || "").toLowerCase().replace("ё", "е");
+  const list = ((D.regions && D.regions.length) ? D.regions : Object.keys(counts)).filter(Boolean).sort((a, b) => rk(a).localeCompare(rk(b), "ru"));
+  fregion.innerHTML = '<option value="">Все регионы</option>';
+  for (const rg of list) { const o = document.createElement("option"); o.value = rg; o.textContent = rg + (counts[rg] ? " · " + counts[rg] : ""); fregion.appendChild(o); }
+  if (prev && [...fregion.options].some(o => o.value === prev)) fregion.value = prev;
+  else { F.reg = fregion.value; }
+}
+
+function regionPhone(reg) { for (const r of rows) { if (r.r === reg) { const p = phoneParts(r.p); if (p.length) return p[0]; } } return null; }
+function regnoteHTML(reg) { return '<textarea class="regnote" data-reg="' + esc(reg) + '" rows="1" placeholder="Куда подавать заявку в этом регионе — заметка…">' + esc(REGNOTE[reg] || "") + '</textarea>'; }
+
+const SVG_PHONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.9 2.2z"/></svg>';
+const SVG_EXT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+const SVG_COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const SVG_CHEV = '<svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+
+const PHOTO_BASE = "https://усыновите.рф";
+const SIL = '<svg class="sil" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="8.4" r="3.7"/><path d="M4.6 20.2c.9-3.7 3.9-5.7 7.4-5.7s6.5 2 7.4 5.7c.1.4-.2.8-.6.8H5.2c-.4 0-.7-.4-.6-.8z"/></svg>';
+function photoURL(r) { return r.s ? PHOTO_BASE + "/_next/image?url=" + encodeURIComponent("/uploads/photo/" + r.s + ".jpg") + "&w=256&q=75" : ""; }
+document.addEventListener("error", e => { const t = e.target; if (t && t.tagName === "IMG") { const th = t.closest(".thumb"); if (th) th.classList.add("noimg"); } }, true);
+
+function cardHTML(r, i) {
+  const k0 = ckey(r), st = statusOf(r), c = effC(r), isNewRow = isNew(r);
+  let chips = "";
+  for (const id in ST) {
+    const on = st === id;
+    chips += '<button type="button" class="schip st-' + id + (on ? " on" : "") + '" data-i="' + i + '" data-st="' + id + '" aria-pressed="' + on + '">' + ST[id].l + "</button>";
+  }
+  const parts = phoneParts(r.p);
+  let ph = "";
+  if (parts.length) { for (const x of parts) ph += '<a class="ph calllog" href="tel:' + esc(x.tel) + '" data-i="' + i + '">' + esc(x.label) + "</a>"; }
+  else if (r.p) ph = '<span class="ph plain">' + esc(r.p) + "</span>";
+  let badges = '<span class="b">' + esc(agel(r.a)) + "</span>";
+  if (r.g) badges += '<span class="b g' + r.g + '">гр. ' + r.g + "</span>";
+  if (isNewRow) badges += '<span class="b new">новая</span>';
+  if (COMMENTS[k0]) badges += '<span class="b mod">правка</span>';
+  if (r.rs) badges += '<span class="b spec">спец. регион</span>';
+  let facts = "";
+  const add = (t, v) => { if (v) facts += "<div><dt>" + t + "</dt><dd>" + esc(v) + "</dd></div>"; };
+  add("Типы устройства", r.t); add("Причина (мать)", r.m); add("Причина (отец)", r.f);
+  if (r.sn) add("Братья/сёстры", [r.sn, r.sa, r.sg && "гр. " + r.sg].filter(Boolean).join(", "));
+  add("Номер анкеты", r.s); add("В списке с", r.d);
+  let c2 = '<article class="card' + (isNewRow ? " new" : "") + '" data-i="' + i + '" data-k="' + esc(k0) + '">';
+  c2 += '<div class="thumb">' + SIL + (r.s ? '<img loading="lazy" decoding="async" alt="" src="' + photoURL(r) + '">' : "") + "</div>";
+  c2 += '<div class="cbody">';
+  c2 += '<div class="top"><span class="nm">' + esc(r.n || "Без имени") + "</span>" + badges + '<span class="pill pl-' + st + '">' + ST[st].l + "</span></div>";
+  if (ph) c2 += '<div class="phones">' + ph + "</div>";
+  c2 += '<div class="chiprow" role="group" aria-label="Статус отработки">' + chips + "</div>";
+  c2 += '<textarea class="note" data-i="' + i + '" rows="2" placeholder="Комментарий…">' + esc(c) + "</textarea>";
+  c2 += '<div class="savest" id="ss-' + i + '"></div>';
+  c2 += '<div class="actions">';
+  if (parts.length) c2 += '<a class="btn primary calllog" href="tel:' + esc(parts[0].tel) + '" data-i="' + i + '">' + SVG_PHONE + "Позвонить</a>";
+  if (r.s) c2 += '<a class="btn ghost" href="' + esc(r.u) + '" target="_blank" rel="noopener">' + SVG_EXT + "Анкета</a>";
+  c2 += '<button type="button" class="btn small copybtn" data-i="' + i + '">' + SVG_COPY + "Для заявки</button>";
+  c2 += '<a class="btn ghost small" href="https://www.gosuslugi.ru/" target="_blank" rel="noopener">' + SVG_EXT + "Госуслуги</a>";
+  c2 += "</div>";
+  if (facts) c2 += '<details><summary>Подробнее</summary><dl class="facts">' + facts + "</dl></details>";
+  c2 += "</div></article>";
+  return c2;
+}
+
+function updStats() {
+  let n = 0;
+  for (const r of rows) if (isActive(r)) n++;
+  $("#cQueue").textContent = n;
+  $("#cCall").textContent = cntToday("call");
+  $("#cGos").textContent = cntToday("gos");
+}
+
+function render() {
+  const y = window.scrollY;
+  pushHash();
+  $("#fnew").textContent = "Только новые · " + rows.filter(isNew).length;
+  const groups = new Map();
+  for (const r of rows) {
+    const k = r.r || "Без региона";
+    if (!groups.has(k)) groups.set(k, { tot: 0, act: 0, nn: 0 });
+    const g = groups.get(k);
+    g.tot++;
+    if (isActive(r)) g.act++;
+    if (isNew(r)) g.nn++;
+  }
+  let html = "", shown = 0, gcount = 0, openShown = 0;
+  for (const [reg, g] of groups) {
+    const idxs = [];
+    rows.forEach((r, i) => { if (r.r === reg && matched(r)) idxs.push(i); });
+    if (!idxs.length) continue;
+    const arr = sortRows(idxs);
+    gcount++;
+    const open = openSet.has(reg);
+    if (open) { openShown++; shown += arr.length; }
+    const rp = regionPhone(reg);
+    html += '<section class="grp"><div class="grow">'
+      + '<button type="button" class="gtoggle" data-reg="' + esc(reg) + '" aria-expanded="' + open + '">' + SVG_CHEV + '<span class="gname">' + esc(reg) + '</span><span class="gcnt"><b>' + g.act + '</b> из ' + g.tot + '</span>' + (g.nn ? '<span class="gnew">+ новых ' + g.nn + '</span>' : '') + '</button>'
+      + (rp ? '<a class="rgcall calllog" href="tel:' + esc(rp.tel) + '" aria-label="Позвонить в регион ' + esc(reg) + '" title="Позвонить в регион">' + SVG_PHONE + '</a>' : '')
+      + '</div>';
+    if (open) html += '<div class="gbody">' + regnoteHTML(reg) + arr.map(x => cardHTML(rows[x], x)).join("") + "</div>";
+    html += "</section>";
+  }
+  $("#list").innerHTML = html;
+  $("#cnt").textContent = "Показано " + shown + " из " + rows.length + " · регионов: " + gcount;
+  const collapsed = rows.length > 0 && gcount > 0 && shown === 0;
+  $("#emptytitle").innerHTML = !rows.length
+    ? (loading ? "Загружаю данные…" : "Нет сети и нет сохранённой копии данных.<br>Открой страницу при интернете — данные запомнятся для офлайна.")
+    : (collapsed ? "Все регионы свёрнуты.<br>Нажми «Развернуть всё», чтобы показать анкеты." : "Ничего не нашлось.<br>Проверьте фильтры или сбросьте их.");
+  $("#emptyhint").textContent = (rows.length && F.nw && rows.filter(isNew).length === 0)
+    ? "Фильтр «Только новые» показывает анкеты, добавленные сегодняшним обновлением таблицы. Сегодня новых не было — обнови данные через меню ⋯ или сними фильтр."
+    : "";
+  const active = F.q.trim() || F.st !== "active" || F.reg || F.nw;
+  $("#fclear").hidden = !active || !rows.length;
+  $("#fclear2").hidden = !rows.length;
+  $("#empty").hidden = shown > 0;
+  $("#fopen").textContent = (gcount > 0 && openShown === gcount) ? "Свернуть всё" : "Развернуть всё";
+  updStats();
+  window.scrollTo(0, y);
+}
+
+function setStatus(i, st) {
+  const r = rows[i], k = ckey(r);
+  const cur = WORK.status[k];
+  if ((cur && cur.st === st) || st === "none") delete WORK.status[k];
+  else { WORK.status[k] = { st: st, ts: Date.now() }; if (st === "gos") logEv(k, "gos"); }
+  save(WKEY, WORK);
+  render();
+}
+
+function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.max(46, el.scrollHeight) + "px"; }
+
+function flash(ss, text, err, ms) {
+  ss.textContent = text;
+  ss.classList.toggle("err", !!err);
+  clearTimeout(ss._t);
+  ss._t = setTimeout(() => { if (ss.textContent === text) { ss.textContent = ""; ss.classList.remove("err"); } }, ms || 3000);
+}
+
+const inFlight = {};
+function remoteSave(k, text, ss) {
+  if (!API_URL) return;
+  if (inFlight[k] && inFlight[k].text === text) return;
+  if (inFlight[k]) clearTimeout(inFlight[k].t);
+  const go = p => {
+    inFlight[k] = { text: text, t: setTimeout(() => { delete inFlight[k]; }, 5000) };
+    fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: k, text: text, password: p }) })
+      .then(r => r.text().then(b => ({ s: r.status, b: b })))
+      .then(x => {
+        delete inFlight[k];
+        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (e) {} SECRET = ""; flash(ss, "неверный код доступа", true, 4000); }
+        else if (x.s >= 200 && x.s < 300) flash(ss, "сохранено в таблицу", false, 2500);
+        else flash(ss, "ошибка сохранения: HTTP " + x.s, true, 4000);
+      })
+      .catch(() => { delete inFlight[k]; flash(ss, "сеть недоступна — только локально", true, 4000); });
+  };
+  if (SECRET) { go(SECRET); return; }
+  const p = prompt("Код доступа для сохранения на Диск (тот же, что задан в настройках функции):", "");
+  if (p) { SECRET = p.trim(); localStorage.setItem("ankety_secret", SECRET); go(SECRET); }
+  else flash(ss, "код не введён — только локально", true, 4000);
+}
+
+function updateSub() { $("#sub").textContent = rows.length ? (npl(rows.length) + " · " + (D.build || "")) : (loading ? "загрузка данных…" : "нет сети"); }
+
+async function pullData(manual) {
+  if (!API_URL) return;
+  try {
+    const resp = await fetch(API_URL, { cache: "no-store" });
+    const j = await resp.json();
+    if (j && j.status === "ok" && j.data && Array.isArray(j.data.rows) && j.data.rows.length) {
+      D = j.data; rows = D.rows; loading = false;
+      try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
+      initRegions();
+      updateSub();
+      render();
+      if (manual) toast("Данные обновлены: " + D.build);
+    } else {
+      loading = false;
+      if (manual) toast(D.rows.length ? "Не удалось обновить — показана сохранённая копия" : "Не удалось обновить данные");
+      if (!rows.length) { updateSub(); render(); }
+    }
+  } catch (e) {
+    loading = false;
+    if (manual) toast(D.rows.length ? "Нет сети — показана сохранённая копия" : "Нет сети — данные не загружены");
+    if (!rows.length) { updateSub(); render(); }
+  }
+}
+
+function clearFilters() {
+  F.q = ""; F.st = "active"; F.reg = ""; F.nw = false;
+  $("#search").value = "";
+  fregion.value = "";
+  render(); applyFUI();
+}
+$("#fclear").onclick = clearFilters;
+$("#fclear2").onclick = clearFilters;
+
+const menu = $("#menu");
+$("#fpull").onclick = () => pullData(true);
+document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) menu.removeAttribute("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && menu.open) menu.removeAttribute("open"); });
+["fpull", "fexp", "fimp", "freset"].forEach(id => $("#" + id).addEventListener("click", () => menu.removeAttribute("open")));
+
+function applyFUI() {
+  document.querySelectorAll(".chip[data-f]").forEach(ch => ch.setAttribute("aria-pressed", ch.dataset.f === F.st));
+  $("#fnew").setAttribute("aria-pressed", F.nw);
+  $("#search").value = F.q;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  const st = t.closest(".schip[data-st]");
+  if (st) { setStatus(+st.dataset.i, st.dataset.st); return; }
+  if (t.closest(".calllog")) { const i = t.closest(".calllog").dataset.i; logEv(i != null ? ckey(rows[+i]) : null, "call"); return; }
+  const cp = t.closest(".copybtn");
+  if (cp) { copyFor(rows[+cp.dataset.i]); return; }
+  const gt = t.closest(".gtoggle");
+  if (gt) { const reg = gt.dataset.reg; if (openSet.has(reg)) openSet.delete(reg); else openSet.add(reg); save(OKEY, [...openSet]); render(); return; }
+  const fc = t.closest(".chip[data-f]");
+  if (fc) { F.st = fc.dataset.f; applyFUI(); render(); return; }
+  if (t.closest("#fnew")) { F.nw = !F.nw; applyFUI(); render(); return; }
+  if (t.closest("#fopen")) {
+    const anyClosed = rows.some(r => matched(r) && !openSet.has(r.r || "Без региона"));
+    if (anyClosed) rows.forEach(r => openSet.add(r.r || "Без региона"));
+    else openSet.clear();
+    save(OKEY, [...openSet]);
+    render(); return;
+  }
+  if (t.closest("#fexp")) {
+    const comments = {};
+    for (const k in COMMENTS) { const o = COMMENTS[k]; comments[k] = (typeof o === "object" && o !== null) ? String(o.t || "") : String(o || ""); }
+    const out = { generated: new Date().toISOString().slice(0, 16).replace("T", " "), work: WORK, regions: REGNOTE, comments: comments };
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ankety_work.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch (e) {} }, 5000);
+    toast("Экспорт готов: ankety_work.json");
+    return;
+  }
+  if (t.closest("#fimp")) { $("#fimpfile").click(); return; }
+  if (t.closest("#freset")) {
+    if (confirm("Сбросить все статусы отработки? Комментарии останутся.")) {
+      WORK = { status: {}, log: WORK.log };
+      save(WKEY, WORK);
+      render();
+    }
+    return;
+  }
+});
+
+fregion.onchange = () => { F.reg = fregion.value; render(); };
+$("#search").oninput = e => { F.q = e.target.value; clearTimeout(e.target._t); e.target._t = setTimeout(() => { render(); }, 150); };
+$("#sortchip").onclick = e => {
+  const i = SORTS.indexOf(sortMode);
+  sortMode = SORTS[(i + 1) % SORTS.length];
+  const labels = { d: "Как в таблице", name: "По имени", age: "По возрасту" };
+  e.target.textContent = labels[sortMode];
+  render();
+};
+
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.classList.contains("note")) {
+    autoGrow(el);
+    const i = +el.dataset.i, r = rows[i], k = ckey(r), v = el.value.trim(), ss = $("#ss-" + i);
+    if (v) COMMENTS[k] = { t: v, ts: new Date().toISOString().slice(0, 16).replace("T", " ") };
+    else delete COMMENTS[k];
+    persist();
+    flash(ss, "сохранено локально", false, 86400000);
+    clearTimeout(el._t);
+    el._t = setTimeout(() => remoteSave(k, v, ss), 700);
+    return;
+  }
+  if (el.classList.contains("regnote")) {
+    autoGrow(el);
+    const reg = el.dataset.reg, val = el.value.trim();
+    if (val) REGNOTE[reg] = val; else delete REGNOTE[reg];
+    save(RKEY, REGNOTE);
+    return;
+  }
+});
+
+$("#fimpfile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const j = JSON.parse(rd.result);
+      let n = 0;
+      if (j.work && j.work.status) for (const k in j.work.status) {
+        const a = WORK.status[k], b = j.work.status[k];
+        if (!a || (b && b.ts && (a.ts || 0) < b.ts)) { WORK.status[k] = b; n++; }
+      }
+      if (j.regions) for (const g in j.regions) if (j.regions[g]) REGNOTE[g] = j.regions[g];
+      if (j.work && j.work.log) WORK.log = WORK.log.concat(j.work.log).slice(-400);
+      if (j.comments) for (const k in j.comments) if (j.comments[k] && !COMMENTS[k]) COMMENTS[k] = { t: String(j.comments[k]), ts: (j.generated || "") };
+      save(WKEY, WORK); save(RKEY, REGNOTE); persist();
+      render(); applyFUI();
+      toast("Отработка восстановлена" + (n ? " · статусов: " + n : ""));
+    } catch (err) { toast("Файл не распознан"); }
+  };
+  rd.readAsText(f); e.target.value = "";
+});
+
+window.addEventListener("hashchange", () => { pullHash(); render(); applyFUI(); });
+
+function applyTheme() {
+  const t = ["auto", "light", "dark"].includes(ui.theme) ? ui.theme : "auto";
+  document.documentElement.dataset.theme = t === "auto" ? "" : t;
+  $("#ftheme").textContent = "Тема: " + (t === "auto" ? "авто" : t === "light" ? "светлая" : "тёмная");
+  const mm = (typeof matchMedia === "function") ? matchMedia("(prefers-color-scheme: dark)") : null;
+  const dark = t === "dark" || (t === "auto" && !!(mm && mm.matches));
+  $("#themecolor").content = dark ? "#171B1E" : "#F2F4F1";
+}
+$("#ftheme").onclick = () => {
+  const order = ["auto", "light", "dark"];
+  ui.theme = order[(order.indexOf(ui.theme || "auto") + 1) % 3];
+  saveUi(); applyTheme();
+};
+try {
+  const mq = (typeof matchMedia === "function") ? matchMedia("(prefers-color-scheme: dark)") : null;
+  if (mq && mq.addEventListener) mq.addEventListener("change", () => applyTheme());
+} catch (e) {}
+
+pullHash();
+initRegions();
+render();
+applyFUI();
+$("#search").value = F.q;
+updateSub();
+applyTheme();
+document.querySelectorAll(".note,.regnote").forEach(autoGrow);
+pullData();
+</script>
+</body>
+</html>
