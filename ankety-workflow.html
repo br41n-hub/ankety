@@ -143,9 +143,13 @@ main{padding:4px 0 calc(28px + env(safe-area-inset-bottom))}
 .schip.on{color:var(--sc);border-color:var(--sc);background:var(--scb)}
 .note{width:100%;min-height:48px;max-height:260px;overflow:hidden;resize:vertical;margin-top:10px;padding:9px 11px;border:1.5px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit;font-size:14.5px;line-height:1.45;transition:border-color .15s,background .15s}
 .note:focus{border-color:var(--acc);outline:none;background:var(--surf)}
-.savest{font-size:12.5px;color:var(--muted);margin-top:4px;min-height:16px}
+.savest{font-size:12.5px;color:var(--muted);margin-top:4px;min-height:16px;display:flex;align-items:center;gap:5px}
 .savest.ok{color:var(--ok)}
 .savest.err{color:var(--err)}
+.savest.wait{color:var(--amber)}
+.savest svg{flex:0 0 auto}
+.spin{animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(1turn)}}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surf);color:var(--ink);font-family:inherit;font-size:14.5px;font-weight:600;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:transform .12s,background .15s,border-color .15s}
 .btn:hover{border-color:var(--acc)}
@@ -170,7 +174,7 @@ details>summary{cursor:pointer;font-size:14px;color:var(--acc);font-weight:500}
 .nonehint{font-size:13px;margin-top:8px;max-width:42ch;margin-left:auto;margin-right:auto}
 footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:50}
 #toast.show{opacity:1}
 </style>
@@ -229,7 +233,7 @@ footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
       <div class="nonehint" id="emptyhint"></div>
       <div><button id="fclear2">Сбросить фильтры</button></div>
     </div>
-    <p class="help" style="margin-top:14px">Статусы и отметки звонков хранятся в этом браузере; комментарии синхронизируются с колонкой «комментарий» таблицы на Диске (тот же код доступа, что и в основном приложении). Статусы можно отмечать по несколько: сначала планы — «Позвонить», «Подать заявку», потом итоги — «Дозвон», «Недозвон», «Заявка отправлена». Кнопка «Для заявки» копирует номер анкеты — вставьте его в заявление на Госуслугах. Заметку «куда подавать» можно вписать один раз для региона.</p>
+    <p class="help" style="margin-top:14px">Статусы и комментарии синхронизируются с таблицей на Диске (тот же код доступа, что и в основном приложении); когда связь есть, под карточкой появится отметка «сохранено в таблицу». Если сети нет — изменения остаются на телефоне и появятся кнопкой «Сохранить» на карточке; нажми её, когда связь вернётся, или они отправятся сами. Статусы можно отмечать по несколько: сначала планы — «Позвонить», «Подать заявку», потом итоги — «Дозвон», «Недозвон», «Заявка отправлена». Кнопка «Для заявки» копирует номер анкеты — вставьте его в заявление на Госуслугах. Заметку «куда подавать» можно вписать один раз для региона.</p>
   </div>
 </main>
 <input type="file" id="fimpfile" accept=".json" hidden>
@@ -430,12 +434,16 @@ function initRegions() {
 }
 
 function regionPhone(reg) { for (const r of rows) { if (r.r === reg) { const p = phoneParts(r.p); if (p.length) return p[0]; } } return null; }
-function regnoteHTML(reg) { return '<textarea class="regnote" data-reg="' + esc(reg) + '" rows="1" placeholder="Куда подавать заявку в этом регионе — заметка…">' + esc(REGNOTE[reg] || "") + '</textarea>'; }
+function regnoteHTML(reg) { return '<textarea class="regnote" data-reg="' + esc(reg) + '" rows="1" aria-label="Заметка по региону" placeholder="Куда подавать заявку в этом регионе — заметка…">' + esc(REGNOTE[reg] || "") + '</textarea>'; }
 
 const SVG_PHONE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.9 2.2z"/></svg>';
 const SVG_EXT = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
 const SVG_COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
 const SVG_CHEV = '<svg class="chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>';
+const SVG_SAVE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>';
+const SVG_OK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+const SVG_WARN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+const SVG_SPIN = '<svg class="spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
 const SVG_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
 const PHOTO_BASE = "https://усыновите.рф";
@@ -471,9 +479,16 @@ function cardHTML(r, i) {
   c2 += '<div class="top"><span class="nm">' + esc(r.n || "Без имени") + "</span>" + badges + "</div>";
   if (ph) c2 += '<div class="phones">' + ph + "</div>";
   c2 += '<div class="chiprow" role="group" aria-label="Статус отработки">' + chips + "</div>";
-  c2 += '<textarea class="note" data-i="' + i + '" rows="2" placeholder="Комментарий…">' + esc(c) + "</textarea>";
-  c2 += '<div class="savest" id="ss-' + i + '"></div>';
+  c2 += '<textarea class="note" data-i="' + i + '" rows="2" aria-label="Комментарий" placeholder="Комментарий…">' + esc(c) + "</textarea>";
+  let sst = "";
+  if (syncUI[k0] && syncUI[k0].state === "saving") sst = SVG_SPIN + "<span>сохранение…</span>";
+  else if (syncUI[k0] && syncUI[k0].state === "error") sst = SVG_WARN + "<span>" + esc(syncUI[k0].msg || "не синхронизировано — нажми «Сохранить»") + "</span>";
+  else if (dirty(k0)) sst = SVG_SAVE + "<span>изменения применены — синхронизация…</span>";
+  else if (syncUI[k0] && syncUI[k0].state === "ok") sst = SVG_OK + "<span>сохранено в таблицу</span>";
+  c2 += '<div class="savest" id="ss-' + i + '" data-ss="' + esc(k0) + '">' + (sst || "") + "</div>";
   c2 += '<div class="actions">';
+  if (syncUI[k0] && syncUI[k0].state === "saving") c2 += '<button type="button" class="btn small primary savbtn saving" data-i="' + i + '" disabled>' + SVG_SAVE + "Сохранение…</button>";
+  else if (dirty(k0) || (syncUI[k0] && syncUI[k0].state === "error")) c2 += '<button type="button" class="btn small primary savbtn" data-i="' + i + '">' + SVG_SAVE + "Сохранить</button>";
   if (parts.length) c2 += '<a class="btn primary calllog" href="tel:' + esc(parts[0].tel) + '" data-i="' + i + '">' + SVG_PHONE + "Позвонить</a>";
   if (r.s) c2 += '<a class="btn ghost" href="' + esc(r.u) + '" target="_blank" rel="noopener">' + SVG_EXT + "Анкета</a>";
   c2 += '<button type="button" class="btn small copybtn" data-i="' + i + '">' + SVG_COPY + "Для заявки</button>";
@@ -551,8 +566,9 @@ function setStatus(i, st) {
   if (st === "called" && had < 0) logEv(k, "call");
   if (st === "sent" && had < 0) logEv(k, "gos");
   save(WKEY, WORK);
-  statusRemoteSave(k);
+  syncUI[k] = { state: "saving" };
   render();
+  statusRemoteSave(k);
 }
 
 function autoGrow(el) { el.style.height = "auto"; el.style.height = Math.max(46, el.scrollHeight) + "px"; }
@@ -563,6 +579,42 @@ function flash(ss, text, err, ms) {
   clearTimeout(ss._t);
   ss._t = setTimeout(() => { if (ss.textContent === text) { ss.textContent = ""; ss.classList.remove("err"); } }, ms || 3000);
 }
+
+const syncUI = {};
+const SKEY = "ankety_syncstate";
+let SYNC = load(SKEY, {}) || {};
+if (typeof SYNC !== "object" || !SYNC) SYNC = {};
+SYNC.sts = SYNC.sts || {}; SYNC.cmt = SYNC.cmt || {};
+function saveSync() { save(SKEY, SYNC); }
+function stsDirty(k) { const e = WORK.status[k]; return !!(e && Array.isArray(e.sts) && (e.ts || 0) > (SYNC.sts[k] || 0)); }
+function cmtDirty(k) { const t = COMMENTS[k] ? COMMENTS[k].t : null; return t !== (SYNC.cmt[k] === undefined ? null : SYNC.cmt[k]); }
+function dirty(k) { return stsDirty(k) || cmtDirty(k); }
+const okT = {};
+function scheduleOkClear(k) {
+  clearTimeout(okT[k]);
+  okT[k] = setTimeout(() => {
+    if (syncUI[k] && syncUI[k].state === "ok") { delete syncUI[k]; if (!dirty(k)) softRender(); }
+  }, 2600);
+}
+function softRender() {
+  const ae = document.activeElement;
+  if (ae && (ae.classList.contains("note") || ae.classList.contains("regnote"))) return;
+  render();
+}
+const stubSS = () => ({ textContent: "", classList: { toggle() {}, remove() {} } });
+
+function syncDirty(quiet) {
+  if (!API_URL || !SECRET) return;
+  const ks = [];
+  for (const k in WORK.status) if (stsDirty(k)) { const e = WORK.status[k]; ks.push({ k: k, sts: e.sts, ts: e.ts }); }
+  if (ks.length) statusBatch(ks, true);
+  for (const k in COMMENTS) if (cmtDirty(k) && !(inFlight[k] && inFlight[k].text === COMMENTS[k].t)) {
+    const ss = document.querySelector('[data-ss="' + CSS.escape(k) + '"]') || stubSS();
+    remoteSave(k, COMMENTS[k].t, ss);
+  }
+}
+setInterval(() => { if (navigator.onLine !== false) syncDirty(true); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) syncDirty(true); });
 
 const inFlight = {};
 function remoteSave(k, text, ss) {
@@ -575,11 +627,11 @@ function remoteSave(k, text, ss) {
       .then(r => r.text().then(b => ({ s: r.status, b: b })))
       .then(x => {
         delete inFlight[k];
-        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (e) {} SECRET = ""; flash(ss, "неверный код доступа", true, 4000); }
-        else if (x.s >= 200 && x.s < 300) flash(ss, "сохранено в таблицу", false, 2500);
-        else flash(ss, "ошибка сохранения: HTTP " + x.s, true, 4000);
+        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (e) {} SECRET = ""; syncUI[k] = { state: "error", msg: "неверный код доступа — нажми «Сохранить» и введи код заново" }; flash(ss, "неверный код доступа", true, 4000); softRender(); }
+        else if (x.s >= 200 && x.s < 300) { SYNC.cmt[k] = text; saveSync(); syncUI[k] = { state: "ok" }; scheduleOkClear(k); flash(ss, "сохранено в таблицу", false, 2500); if (!dirty(k)) softRender(); }
+        else { syncUI[k] = { state: "error", msg: "ошибка сохранения (HTTP " + x.s + ") — нажми «Сохранить»" }; flash(ss, syncUI[k].msg, true, 4000); softRender(); }
       })
-      .catch(() => { delete inFlight[k]; flash(ss, "сеть недоступна — только локально", true, 4000); });
+      .catch(() => { delete inFlight[k]; syncUI[k] = { state: "error", msg: "нет сети — только локально, отправится позже" }; flash(ss, "нет сети — только локально", true, 4000); softRender(); });
   };
   if (SECRET) { go(SECRET); return; }
   const p = prompt("Код доступа для сохранения на Диск (тот же, что задан в настройках функции):", "");
@@ -596,12 +648,27 @@ function statusBatch(keys, quiet) {
       .then(r => r.text().then(b => ({ s: r.status, b: b })))
       .then(x => {
         let j = null; try { j = JSON.parse(x.b); } catch (err) {}
-        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (err) {} SECRET = ""; if (!quiet) toast("Неверный код доступа — код сброшен, попробуй ещё раз"); return; }
+        if (x.s === 403) {
+          try { localStorage.removeItem("ankety_secret"); } catch (err) {} SECRET = "";
+          keys.forEach(xk => { syncUI[xk.k] = { state: "error", msg: "неверный код доступа — нажми «Сохранить» и введи код заново" }; });
+          if (!quiet) toast("Неверный код доступа — код сброшен, попробуй ещё раз");
+          render(); return;
+        }
         if (x.s >= 200 && x.s < 300 && j && j.keys) {
           if (mergeWork(j.keys)) render();
-        } else if (x.s >= 400 && !quiet) toast("Статусы не синхронизированы: HTTP " + x.s);
+          keys.forEach(xk => { const e = WORK.status[xk.k]; if (e) SYNC.sts[xk.k] = e.ts; syncUI[xk.k] = { state: "ok" }; scheduleOkClear(xk.k); });
+          saveSync(); render();
+        } else {
+          keys.forEach(xk => { syncUI[xk.k] = { state: "error", msg: "не синхронизировано (HTTP " + x.s + ") — нажми «Сохранить»" }; });
+          if (!quiet) toast("Статусы не синхронизированы: HTTP " + x.s);
+          render();
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        keys.forEach(xk => { syncUI[xk.k] = { state: "error", msg: "нет сети — нажми «Сохранить»" }; });
+        if (!quiet) toast("Нет сети — статусы сохранены только на телефоне");
+        render();
+      });
   };
   if (SECRET) { go(SECRET); return; }
   const p = prompt("Код доступа для синхронизации статусов (тот же, что в настройках функции):", "");
@@ -614,8 +681,21 @@ function statusRemoteSave(k) {
   stFlight[k] = setTimeout(() => {
     delete stFlight[k];
     const c = WORK.status[k];
-    if (c) statusBatch([{ k: k, sts: c.sts, ts: c.ts }]);
-  }, 2500);
+    if (c && (c.ts || 0) > (SYNC.sts[k] || 0)) statusBatch([{ k: k, sts: c.sts, ts: c.ts }]);
+  }, 700);
+}
+
+function saveCard(i) {
+  const r = rows[i]; if (!r) return;
+  const k = ckey(r);
+  const e = WORK.status[k];
+  const hasSts = !!(e && Array.isArray(e.sts) && stsDirty(k));
+  const hasCmt = !!(COMMENTS[k] && cmtDirty(k) && !(inFlight[k] && inFlight[k].text === COMMENTS[k].t));
+  if (!hasSts && !hasCmt) return;
+  syncUI[k] = { state: "saving" };
+  render();
+  if (hasSts) statusBatch([{ k: k, sts: e.sts, ts: e.ts }]);
+  if (hasCmt) { const ss = $("#ss-" + i) || stubSS(); remoteSave(k, COMMENTS[k].t, ss); }
 }
 
 function askDelete(i) {
@@ -703,6 +783,8 @@ function applyFUI() {
 
 document.addEventListener("click", e => {
   const t = e.target;
+  const sv = t.closest(".savbtn");
+  if (sv) { saveCard(+sv.dataset.i); return; }
   const st = t.closest(".schip[data-st]");
   if (st) { setStatus(+st.dataset.i, st.dataset.st); return; }
   if (t.closest(".calllog")) { const i = t.closest(".calllog").dataset.i; logEv(i != null ? ckey(rows[+i]) : null, "call"); return; }

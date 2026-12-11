@@ -107,7 +107,7 @@ main{padding:4px 0 calc(28px + env(safe-area-inset-bottom))}
 .meta{font-size:13px;color:var(--muted);margin-top:4px}
 .cmt{margin-top:9px;font-size:14.5px;background:var(--acc-soft);border-left:3px solid var(--acc);padding:8px 11px;border-radius:0 8px 8px 0;white-space:pre-wrap;line-height:1.45}
 .cmt-tools{display:flex;gap:10px;margin-top:5px;align-items:center}
-.ct{background:none;border:none;color:var(--muted);font-size:12.5px;font-family:inherit;padding:3px 0;cursor:pointer}
+.ct{background:none;border:none;color:var(--muted);font-size:12.5px;font-family:inherit;padding:5px 2px;cursor:pointer}
 .ct:hover{color:var(--acc)}
 .b.mod{background:var(--amber-bg);color:var(--amber)}
 .addcmt{margin-top:7px;background:none;border:1px dashed var(--line2);border-radius:8px;color:var(--muted);font-size:13px;font-family:inherit;padding:6px 10px;cursor:pointer;transition:color .15s,border-color .15s}
@@ -142,14 +142,18 @@ details>summary{cursor:pointer;font-size:14px;color:var(--acc);font-weight:500}
 .savest{font-size:12.5px;padding:4px 10px;border-radius:8px;display:inline-block;margin-top:7px}
 .savest.ok{background:var(--ok-bg);color:var(--ok)}
 .savest.err{background:var(--err-bg);color:var(--err)}
+.savest.wait{background:var(--amber-bg);color:var(--amber)}
+.spin{animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(1turn)}}
 #toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center;z-index:50}
 #toast.show{opacity:1}
 .none{text-align:center;color:var(--muted);padding:34px 10px}
 .none button{margin-top:10px;padding:9px 16px;border-radius:10px;border:1px solid var(--line2);background:var(--surf);color:var(--acc);font-family:inherit;font-size:14px;cursor:pointer}
+.none button:hover{border-color:var(--acc);background:var(--acc-soft)}
 .nonehint{font-size:13px;margin-top:8px;max-width:42ch;margin-left:auto;margin-right:auto}
 footer{padding:6px 0 34px;font-size:12.5px;color:var(--muted);text-align:center}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -414,10 +418,21 @@ $("#list").addEventListener("click", e => {
     remoteSave(k, ta.value);
   }
 });
+$("#list").addEventListener("keydown", e => {
+  const ta = e.target;
+  if (!ta.classList || !ta.classList.contains("cmtedit")) return;
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    const btn = ta.closest(".card").querySelector('[data-act="save"]');
+    if (btn) btn.click();
+  } else if (e.key === "Escape") { editing = null; render(); }
+});
 function remoteSave(k, text) {
   if (!API_URL) return;
   let pass = localStorage.getItem("ankety_secret") || "";
   const go = p => {
+    syncStatus[k] = { cls: "wait", msg: "сохраняю…" };
+    render();
     fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key: k, text: text, password: p }) })
       .then(r => r.json())
