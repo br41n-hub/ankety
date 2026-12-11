@@ -284,6 +284,22 @@ if (!WORK.log) WORK.log = [];
   }
   if (ch) save(WKEY, WORK);
 })();
+
+function mergeWork(w) {
+  if (!w || typeof w !== "object") return false;
+  let ch = false;
+  for (const k in w) {
+    const s = w[k];
+    if (!s || typeof s !== "object" || !Array.isArray(s.sts)) continue;
+    const f = s.sts.filter(x => ST[x]);
+    const ts = s.ts || 0;
+    if (!f.length && !ts) continue;
+    const a = WORK.status[k];
+    if (!a || !Array.isArray(a.sts) || ts > (a.ts || 0)) { WORK.status[k] = { sts: f, ts: ts }; ch = true; }
+  }
+  if (ch) save(WKEY, WORK);
+  return ch;
+}
 let COMMENTS = load(CKEY, {}) || {};
 let REGNOTE = load(RKEY, {}) || {};
 const _openRaw = load(OKEY, null);
@@ -533,6 +549,7 @@ function setStatus(i, st) {
   if (st === "called" && had < 0) logEv(k, "call");
   if (st === "sent" && had < 0) logEv(k, "gos");
   save(WKEY, WORK);
+  statusRemoteSave(k);
   render();
 }
 
@@ -568,6 +585,37 @@ function remoteSave(k, text, ss) {
   else flash(ss, "код не введён — только локально", true, 4000);
 }
 
+const stFlight = {};
+function statusBatch(keys, quiet) {
+  if (!API_URL || !keys.length) return;
+  const go = p => {
+    fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "status", keys: keys, password: p }) })
+      .then(r => r.text().then(b => ({ s: r.status, b: b })))
+      .then(x => {
+        let j = null; try { j = JSON.parse(x.b); } catch (err) {}
+        if (x.s === 403) { try { localStorage.removeItem("ankety_secret"); } catch (err) {} SECRET = ""; if (!quiet) toast("Неверный код доступа — код сброшен, попробуй ещё раз"); return; }
+        if (x.s >= 200 && x.s < 300 && j && j.keys) {
+          if (mergeWork(j.keys)) render();
+        } else if (x.s >= 400 && !quiet) toast("Статусы не синхронизированы: HTTP " + x.s);
+      })
+      .catch(() => {});
+  };
+  if (SECRET) { go(SECRET); return; }
+  const p = prompt("Код доступа для синхронизации статусов (тот же, что в настройках функции):", "");
+  if (p) { SECRET = p.trim(); localStorage.setItem("ankety_secret", SECRET); go(SECRET); }
+}
+function statusRemoteSave(k) {
+  const e = WORK.status[k];
+  if (!e || !Array.isArray(e.sts)) return;
+  if (stFlight[k]) clearTimeout(stFlight[k]);
+  stFlight[k] = setTimeout(() => {
+    delete stFlight[k];
+    const c = WORK.status[k];
+    if (c) statusBatch([{ k: k, sts: c.sts, ts: c.ts }]);
+  }, 2500);
+}
+
 function askDelete(i) {
   const r = rows[i]; if (!r) return;
   if (!confirm("Удалить анкету «" + (r.n || "Без имени") + "» из таблицы на Диске? Она исчезнет из списка и не вернётся при обновлениях (вернуть можно вручную — удалить строку в листе «Удалённые»).")) return;
@@ -576,8 +624,10 @@ function askDelete(i) {
 function removeLocal(k) {
   const i = rows.findIndex(x => ckey(x) === k);
   if (i >= 0) rows.splice(i, 1);
+  const hadStatus = !!WORK.status[k];
   delete WORK.status[k];
   save(WKEY, WORK);
+  if (hadStatus) statusBatch([{ k: k, sts: [], ts: Date.now() }], true);
   delete COMMENTS[k]; persist();
   try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
   initRegions(); render(); updateSub();
@@ -610,6 +660,7 @@ async function pullData(manual) {
     const j = await resp.json();
     if (j && j.status === "ok" && j.data && Array.isArray(j.data.rows) && j.data.rows.length) {
       D = j.data; rows = D.rows; loading = false;
+      mergeWork(j.data.work);
       try { localStorage.setItem(DKEY, JSON.stringify(D)); } catch (err) {}
       initRegions();
       updateSub();
@@ -684,10 +735,13 @@ document.addEventListener("click", e => {
   }
   if (t.closest("#fimp")) { $("#fimpfile").click(); return; }
   if (t.closest("#freset")) {
-    if (confirm("Сбросить все статусы отработки? Комментарии останутся.")) {
+    if (confirm("Сбросить все статусы отработки? Комментарии останутся. Сброс синхронизируется между телефонами.")) {
+      const now = Date.now();
+      const keys = Object.keys(WORK.status).map(k => ({ k: k, sts: [], ts: now }));
       WORK = { status: {}, log: WORK.log };
       save(WKEY, WORK);
       render();
+      statusBatch(keys);
     }
     return;
   }
